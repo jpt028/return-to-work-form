@@ -6,6 +6,24 @@ medical certificate if needed, and submit it to the supervisor. The admin page
 handles the roster, personal links, review, supervisor signature, PDF export,
 saving the filled form, and printing.
 
+## One admin login for both forms
+
+Both applications now share a small portal:
+
+- Portal: `https://jpt028.github.io/`
+- Explanation Letter admin: `https://jpt028.github.io/explanation-letter/admin.html`
+- Return to Work admin: `https://jpt028.github.io/return-to-work-form/admin.html`
+
+Enter the admin password once on the portal, then open either admin page without
+typing it again. The portal stores the password in this browser tab's
+`sessionStorage`, so the session ends when the tab is closed or when **Log out**
+is clicked.
+
+For this to work, set the **same** `ADMIN_PASSWORD` in both Apps Script projects
+(the Explanation Letter backend and this Return to Work backend). The portal is a
+convenience layer only; each admin page still authenticates with its own Google
+Apps Script backend.
+
 ## Files
 
 - `index.html` - the fillable form staff open with their personal link.
@@ -67,8 +85,8 @@ Live links after deployment:
 
 - Staff form: `https://jpt028.github.io/return-to-work-form/`
 - Admin page: `https://jpt028.github.io/return-to-work-form/admin.html`
-- Latest staff form: `https://jpt028.github.io/return-to-work-form/?v=20261201a`
-- Latest admin page: `https://jpt028.github.io/return-to-work-form/admin.html?v=20261201a`
+- Latest staff form: `https://jpt028.github.io/return-to-work-form/?v=20261201b`
+- Latest admin page: `https://jpt028.github.io/return-to-work-form/admin.html?v=20261201b`
 
 Use the cache-busted links after an update. The admin page also shows its
 version number near the top.
@@ -105,7 +123,7 @@ version number near the top.
 
 Example personal link:
 
-`https://jpt028.github.io/return-to-work-form/index.html?sid=...&v=20261201a`
+`https://jpt028.github.io/return-to-work-form/index.html?sid=...&v=20261201b`
 
 ### 3. Staff complete the form
 

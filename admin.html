@@ -14,7 +14,11 @@
 
 <div class="admin-wrap">
     <h1>Return to Work Form - Admin</h1>
-    <div class="version-line">Version 20261201a</div>
+    <div class="version-line">Version 20261201b</div>
+    <div class="portal-nav">
+        <a href="https://jpt028.github.io/">Staff Forms Portal</a>
+        <button type="button" id="btn-logout">Log out</button>
+    </div>
 
     <div class="panel login" id="loginBox">
         <h2>Admin login</h2>
@@ -160,8 +164,8 @@
     </div>
 </div>
 
-<script src="config.js?v=20261201a"></script>
-<script src="form-common.js?v=20261201a"></script>
+<script src="config.js?v=20261201b"></script>
+<script src="form-common.js?v=20261201b"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -275,7 +279,7 @@ function setTableStatus(text) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261201a';
+    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261201b';
 }
 
 function displayDate(value) {
@@ -348,6 +352,7 @@ function handleRows(data) {
     }
     allRows = data.rows || [];
     adminPassword = byId('password').value || adminPassword;
+    storeSharedPassword(adminPassword);
     renderRows();
     setStatus('');
     setTableStatus('');
@@ -929,6 +934,35 @@ byId('rosterRows').addEventListener('click', function (event) {
 });
 
 supervisorPad = RTW.setupSignaturePad('review-supervisor-signature');
+
+var SHARED_ADMIN_KEY = 'staffFormsAdminPassword';
+
+function readSharedPassword() {
+    try {
+        return sessionStorage.getItem(SHARED_ADMIN_KEY) || '';
+    } catch (err) {
+        return '';
+    }
+}
+
+function storeSharedPassword(value) {
+    try {
+        if (value) sessionStorage.setItem(SHARED_ADMIN_KEY, value);
+        else sessionStorage.removeItem(SHARED_ADMIN_KEY);
+    } catch (err) {}
+}
+
+byId('btn-logout').addEventListener('click', function () {
+    storeSharedPassword('');
+    window.location.href = 'https://jpt028.github.io/';
+});
+
+(function initSharedLogin() {
+    var shared = readSharedPassword();
+    if (!shared) return;
+    byId('password').value = shared;
+    loadRows();
+})();
 </script>
 </body>
 </html>
