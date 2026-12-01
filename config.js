@@ -1,5 +1,5 @@
-// Paste the Google Apps Script Web App /exec URL below after deploying apps-script/Code.gs.
+// Google Apps Script Web App /exec URL for the Return to Work Form backend.
 window.RTW_CONFIG = {
-    appsScriptUrl: 'PASTE_APPS_SCRIPT_EXEC_URL_HERE',
-    version: '20261201b'
+    appsScriptUrl: 'https://script.google.com/macros/s/AKfycbyxNo0tIEzUlcqIXECrZpbDz3vTKTgm2WC8VMGcPy3r4VtjE0XgjnmK3mfisIXlWRFbtQ/exec',
+    version: '20261201c'
 };
