@@ -14,7 +14,7 @@
 
 <div class="admin-wrap">
     <h1>Return to Work Form - Admin</h1>
-    <div class="version-line">Version 20261201d</div>
+    <div class="version-line">Version 20261201e</div>
     <div class="portal-nav">
         <a href="https://jpt028.github.io/">Staff Forms Portal</a>
         <button type="button" id="btn-logout">Log out</button>
@@ -164,8 +164,8 @@
     </div>
 </div>
 
-<script src="config.js?v=20261201d"></script>
-<script src="form-common.js?v=20261201d"></script>
+<script src="config.js?v=20261201e"></script>
+<script src="form-common.js?v=20261201e"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -279,7 +279,7 @@ function setTableStatus(text) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261201d';
+    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261201e';
 }
 
 function displayDate(value) {
@@ -685,6 +685,7 @@ function saveReview(afterSaved) {
             byId('existing-supervisor-image').src = row[14];
             byId('existing-supervisor-wrap').classList.remove('hidden');
         }
+        renderRows();
         byId('reviewSavedOverlay').classList.remove('hidden');
         if (afterSaved) afterSaved();
         else setTimeout(loadRows, 1200);
@@ -779,10 +780,19 @@ function printReview() {
 function deleteSubmission(index, afterDeleted) {
     var row = allRows[index];
     if (!row || !String(row[15] || '')) return;
-    postPayload({ action: 'delete', password: adminPassword, id: row[15] }, function (ok) {
+    var id = row[15];
+    postPayload({ action: 'delete', password: adminPassword, id: id }, function (ok) {
         setTableStatus(ok ? 'Submission deleted.' : 'Could not delete the submission.');
-        if (afterDeleted) afterDeleted(ok);
-        else if (ok) setTimeout(loadRows, 1200);
+        if (afterDeleted) {
+            afterDeleted(ok);
+            return;
+        }
+        if (!ok) return;
+        for (var i = allRows.length - 1; i >= 0; i--) {
+            if (String(allRows[i][15] || '') === String(id)) allRows.splice(i, 1);
+        }
+        renderRows();
+        setTimeout(loadRows, 1200);
     });
 }
 
