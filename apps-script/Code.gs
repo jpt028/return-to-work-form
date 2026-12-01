@@ -56,6 +56,8 @@ function doGet(e) {
     }
   } else if (action === 'lookup') {
     result = lookupStaff(params.id || '', params.staff || '');
+  } else if (action === 'check') {
+    result = checkSubmission(params.id || '');
   } else if (action === 'settings') {
     result = { ok: true, app: 'Return to Work Form', uploads: true };
   } else {
@@ -134,8 +136,14 @@ function submitForm(payload, sheet) {
     return output({ ok: false, error: 'Date and date of absence are required.' });
   }
 
-  var mc = saveMedicalCertificate(payload);
-  var id = Utilities.getUuid();
+  var mc;
+  try {
+    mc = saveMedicalCertificate(payload);
+  } catch (err) {
+    console.error('Medical certificate upload failed', err);
+    mc = { url: '', name: 'UPLOAD FAILED' };
+  }
+  var id = String(payload.clientId || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64) || Utilities.getUuid();
   sheet.appendRow([
     new Date(),
     payload.name || '',
@@ -157,6 +165,21 @@ function submitForm(payload, sheet) {
     linkId
   ]);
   return output({ ok: true, id: id, mcUrl: mc.url });
+}
+
+function checkSubmission(id) {
+  var key = String(id || '');
+  if (!key) return { ok: true, found: false, mc: false };
+  var sheet = ensureSheet();
+  var last = sheet.getLastRow();
+  if (last < 2) return { ok: true, found: false, mc: false };
+  var values = sheet.getRange(2, 12, last - 1, 5).getValues();
+  for (var i = 0; i < values.length; i++) {
+    if (String(values[i][4]) === key) {
+      return { ok: true, found: true, mc: !!String(values[i][0] || '') };
+    }
+  }
+  return { ok: true, found: false, mc: false };
 }
 
 function saveMedicalCertificate(payload) {

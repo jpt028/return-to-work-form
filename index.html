@@ -118,8 +118,8 @@
 
 <div id="pdfSheet" class="paper output-mode"></div>
 
-<script src="config.js?v=20261201c"></script>
-<script src="form-common.js?v=20261201c"></script>
+<script src="config.js?v=20261201d"></script>
+<script src="form-common.js?v=20261201d"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
 <script>
@@ -425,8 +425,10 @@ function submitForm() {
     button.textContent = 'Submitting...';
     setMessage('Submitting your form...');
     var data = currentData();
+    var clientId = 'rtw-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
     postPayload({
         action: 'submit',
+        clientId: clientId,
         linkId: staffLinkId,
         name: data.name,
         staffNo: data.staffNo,
@@ -443,15 +445,45 @@ function submitForm() {
         medicalCertificateType: mcFileType
     }, function (ok) {
         if (!ok) {
-            submitting = false;
-            button.disabled = false;
-            button.textContent = 'Submit to Supervisor';
-            setMessage('Could not submit. Please check your internet connection and try again.');
+            failSubmit('Could not submit. Please check your internet connection and try again.');
             return;
         }
-        button.textContent = 'Submitted';
-        setMessage('');
-        byId('submitOverlay').classList.remove('hidden');
+        setMessage('Checking that your form was saved...');
+        verifySubmission(clientId, 0);
+    });
+}
+
+function failSubmit(message) {
+    submitting = false;
+    var button = byId('btn-submit');
+    button.disabled = false;
+    button.textContent = 'Submit to Supervisor';
+    setMessage(message);
+}
+
+function verifySubmission(clientId, attempt) {
+    if (attempt >= 10) {
+        failSubmit('We could not confirm that your form was saved. Please check your connection and try again.');
+        return;
+    }
+    jsonpGet({ action: 'check', id: clientId }, function (data) {
+        if (data && data.ok && data.found) {
+            byId('btn-submit').textContent = 'Submitted';
+            if (data.mc === false && mcFileData) {
+                setMessage('Your form was received, but the medical certificate upload failed. Please send the file to your supervisor.');
+            } else {
+                setMessage('');
+            }
+            byId('submitOverlay').classList.remove('hidden');
+            return;
+        }
+        setTimeout(function () {
+            verifySubmission(clientId, attempt + 1);
+        }, 1500);
+    }, function () {
+        setTimeout(function () {
+            verifySubmission(clientId, attempt + 1);
+        }, 1500);
     });
 }
 
@@ -486,6 +518,9 @@ byId('btn-submit-ok').addEventListener('click', function () {
 
 if (staffLinkId) {
     lookupStaff();
+} else {
+    byId('btn-submit').disabled = true;
+    setMessage('Please open the personal link sent by your supervisor.');
 }
 </script>
 </body>

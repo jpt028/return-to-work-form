@@ -53,7 +53,11 @@ Apps Script backend.
    - Execute as: **Me**
    - Who has access: **Anyone**
 6. Authorize the script when prompted. The script needs access to the Sheet and
-   Google Drive so it can save medical certificates.
+   Google Drive so it can save medical certificates. If Drive is not authorized,
+   select `getUploadFolder` in the Apps Script toolbar once and click **Run**,
+   then allow access. After changing the code, open **Deploy > Manage
+   deployments**, edit the existing deployment, choose **New version**, and
+   deploy again so the web app picks up the new code and scopes.
 7. Copy the Web App URL (it ends in `/exec`).
 
 The first submission or roster upload creates these sheets automatically:
@@ -85,8 +89,8 @@ Live links after deployment:
 
 - Staff form: `https://jpt028.github.io/return-to-work-form/`
 - Admin page: `https://jpt028.github.io/return-to-work-form/admin.html`
-- Latest staff form: `https://jpt028.github.io/return-to-work-form/?v=20261201c`
-- Latest admin page: `https://jpt028.github.io/return-to-work-form/admin.html?v=20261201c`
+- Latest staff form: `https://jpt028.github.io/return-to-work-form/?v=20261201d`
+- Latest admin page: `https://jpt028.github.io/return-to-work-form/admin.html?v=20261201d`
 
 Use the cache-busted links after an update. The admin page also shows its
 version number near the top.
@@ -123,7 +127,7 @@ version number near the top.
 
 Example personal link:
 
-`https://jpt028.github.io/return-to-work-form/index.html?sid=...&v=20261201c`
+`https://jpt028.github.io/return-to-work-form/index.html?sid=...&v=20261201d`
 
 ### 3. Staff complete the form
 
@@ -199,5 +203,8 @@ Example:
 - If an uploaded medical certificate does not appear, check that the Apps Script
   was authorized for Google Drive and that the file is under 7 MB.
 - Google Apps Script Web Apps do not return a normal response to the browser's
-  `no-cors` POST. The page reports a successful send after the request is
-  accepted; the saved row appears in the Sheet and in the admin list.
+  `no-cors` POST, so the page cannot read the JSON result directly. After the
+  POST, the page asks the backend to confirm that the new submission ID exists
+  and only then shows **Submitted**. If confirmation fails, staff see an error
+  and can retry. If the medical certificate upload failed on the server, the
+  form is still saved and staff are told to send the file to the supervisor.
