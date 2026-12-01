@@ -196,8 +196,12 @@ Example:
 
 ## Notes
 
-- The admin password lives only in `apps-script/Code.gs`. It is not stored in
-  the browser. A full browser refresh intentionally returns to the login screen.
+- The admin password lives only in `apps-script/Code.gs`. The browser stores it
+  only for the current tab while you use the shared portal. Without that portal
+  session, a full browser refresh returns to the login screen.
+- Deleting a submission removes its row from the Sheet. A medical certificate
+  that was already uploaded stays in the `Return to Work Medical Certificates`
+  Drive folder, so delete unneeded files there as well.
 - If the admin page says the backend is unreachable, check `config.js` and make
   sure the Apps Script deployment is set to **Anyone**.
 - If an uploaded medical certificate does not appear, check that the Apps Script
