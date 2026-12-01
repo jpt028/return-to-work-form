@@ -1,0 +1,840 @@
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #eef0f2;
+    color: #000;
+    font-family: Arial, Helvetica, sans-serif;
+    -webkit-text-size-adjust: 100%;
+}
+
+.hidden { display: none !important; }
+
+.toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .15);
+}
+
+.toolbar button,
+.panel button,
+.review button,
+.save-btn {
+    min-height: 42px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 5px;
+    background: #2c3e50;
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.toolbar button.secondary,
+.panel button.secondary,
+.review button.secondary {
+    background: #607d8b;
+}
+
+.toolbar button.danger,
+.panel button.danger,
+.review button.danger,
+.btn-delete {
+    background: #b71c1c;
+}
+
+.toolbar button:disabled,
+.panel button:disabled,
+.review button:disabled,
+.save-btn:disabled {
+    opacity: .6;
+    cursor: default;
+}
+
+#message {
+    min-height: 20px;
+    padding: 8px 12px 0;
+    text-align: center;
+    font-size: 13px;
+    color: #2c3e50;
+}
+
+.paper {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 18px auto;
+    padding: 12mm 14mm;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .2);
+    font-size: 12.5px;
+    line-height: 1.35;
+}
+
+.logo {
+    display: block;
+    width: 62mm;
+    height: auto;
+    margin: 0 0 4mm;
+}
+
+h1 {
+    margin: 0;
+    text-align: center;
+    font-size: 22px;
+    letter-spacing: .5px;
+}
+
+.subtitle {
+    margin: 1.5mm 0 6mm;
+    text-align: center;
+    font-size: 10.5px;
+    letter-spacing: .2px;
+}
+
+.form-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 3mm;
+    margin-bottom: 4.2mm;
+}
+
+.form-row label,
+.form-row .field-label {
+    width: 45mm;
+    flex: none;
+    font-weight: bold;
+    font-size: 11.5px;
+    line-height: 1.25;
+}
+
+.form-row input[type="text"],
+.form-row input[type="date"] {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    border-bottom: 1px solid #000;
+    border-radius: 0;
+    background: transparent;
+    padding: 1.5mm 2mm;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12.5px;
+    outline: none;
+}
+
+.form-row input[readonly] {
+    color: #000;
+    background: #fafafa;
+}
+
+.choice-block {
+    margin-bottom: 4.2mm;
+}
+
+.choice-title {
+    margin-bottom: 2mm;
+    font-weight: bold;
+    font-size: 11.5px;
+    line-height: 1.25;
+}
+
+.options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4mm 10mm;
+}
+
+.check-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 2mm;
+    font-size: 11.5px;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.check-option input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.check-box {
+    width: 5mm;
+    height: 5mm;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #000;
+    background: #fff;
+    font-size: 15px;
+    line-height: 1;
+    font-weight: bold;
+}
+
+.check-box::after {
+    content: "";
+}
+
+.check-option input:checked + .check-box::after {
+    content: "\2713";
+}
+
+.check-option input:focus-visible + .check-box {
+    outline: 2px solid #3498db;
+    outline-offset: 2px;
+}
+
+.section-label {
+    margin: 5mm 0 2mm;
+    font-weight: bold;
+    font-size: 11.5px;
+    line-height: 1.25;
+}
+
+textarea.field,
+.static-text {
+    width: 100%;
+    min-height: 30mm;
+    border: 1px solid #000;
+    border-radius: 0;
+    background: #fff;
+    padding: 3mm;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12.5px;
+    line-height: 1.5;
+    resize: none;
+    overflow: hidden;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+textarea.field:focus {
+    outline: 2px solid #3498db;
+    outline-offset: 1px;
+}
+
+textarea.explanation,
+.static-text.explanation {
+    min-height: 34mm;
+}
+
+textarea.comments,
+.static-text.comments {
+    min-height: 30mm;
+}
+
+.sig-block {
+    margin-top: 5mm;
+}
+
+.sig-canvas {
+    display: block;
+    width: 100%;
+    height: 20mm;
+    border-bottom: 1px solid #000;
+    background: #fff;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    cursor: crosshair;
+}
+
+.sig-caption {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 3mm;
+    margin-top: 2mm;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.clear-btn {
+    min-height: 30px;
+    padding: 4px 10px;
+    border: 1px solid #999;
+    border-radius: 4px;
+    background: #f7f7f7;
+    color: #222;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.upload-block {
+    margin: 0 0 4mm 48mm;
+    padding: 2mm 3mm;
+    border: 1px dashed #777;
+    background: #fafafa;
+}
+
+.upload-block input[type="file"] {
+    max-width: 100%;
+    font-size: 12px;
+}
+
+.upload-status {
+    margin-top: 1.5mm;
+    font-size: 11.5px;
+    color: #2c3e50;
+    overflow-wrap: anywhere;
+}
+
+.mc-preview {
+    margin-top: 2mm;
+}
+
+.mc-preview img {
+    display: block;
+    max-width: 65mm;
+    max-height: 45mm;
+    border: 1px solid #ccc;
+}
+
+.mc-preview a {
+    color: #0b5394;
+    font-size: 11.5px;
+    overflow-wrap: anywhere;
+}
+
+.static-value {
+    flex: 1;
+    min-height: 1.35em;
+    border-bottom: 1px solid #000;
+    padding: 1.5mm 2mm;
+    font-size: 12.5px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.static-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4mm 10mm;
+    align-items: center;
+    font-size: 11.5px;
+}
+
+.static-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 2mm;
+}
+
+.static-check {
+    width: 5mm;
+    height: 5mm;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #000;
+    font-size: 15px;
+    line-height: 1;
+    font-weight: bold;
+}
+
+.static-signature {
+    display: block;
+    width: 100%;
+    height: 20mm;
+    object-fit: contain;
+    object-position: left bottom;
+    border-bottom: 1px solid #000;
+    background: #fff;
+}
+
+.static-mc {
+    margin: 2mm 0 4mm;
+    font-size: 11.5px;
+    overflow-wrap: anywhere;
+}
+
+.static-mc a {
+    color: #0b5394;
+}
+
+.overlay {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(0, 0, 0, .6);
+}
+
+.overlay .dialog {
+    width: 100%;
+    max-width: 420px;
+    padding: 24px;
+    border-radius: 8px;
+    background: #fff;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+
+.overlay .dialog-banner {
+    margin: -24px -24px 18px;
+    padding: 14px;
+    border-radius: 8px 8px 0 0;
+    background: #2e7d32;
+    color: #fff;
+    font-size: 24px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.overlay .dialog-banner.danger {
+    background: #b71c1c;
+}
+
+.overlay h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+}
+
+.overlay p {
+    margin: 0 0 18px;
+    color: #444;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.overlay .dialog button {
+    min-width: 140px;
+    min-height: 44px;
+    border: none;
+    border-radius: 4px;
+    background: #2c3e50;
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+/* Admin page */
+.admin-wrap {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 18px;
+}
+
+.admin-wrap h1 {
+    text-align: left;
+    font-size: 22px;
+}
+
+.version-line {
+    margin: -10px 0 10px;
+    color: #607d8b;
+    font-size: 11px;
+}
+
+.panel,
+.review {
+    margin-bottom: 14px;
+    padding: 16px;
+    border: 1px solid #dcdcdc;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.panel h2,
+.review h2 {
+    margin-top: 0;
+    font-size: 18px;
+}
+
+.login input,
+.panel input[type="text"],
+.panel input[type="password"],
+.panel input[type="file"],
+.panel textarea {
+    max-width: 100%;
+    padding: 9px;
+    font-size: 14px;
+}
+
+.login input,
+#staff-numbers {
+    width: 100%;
+}
+
+#staff-numbers {
+    min-height: 80px;
+    overflow: hidden;
+    resize: none;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+#status,
+#rosterStatus,
+#subjectStatus,
+#prepareStatus {
+    min-height: 20px;
+    margin-bottom: 10px;
+    color: #2c3e50;
+    font-size: 14px;
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+#tableWrap,
+#rosterWrap,
+#previewWrap {
+    overflow-x: auto;
+    margin-bottom: 14px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    font-size: 12px;
+}
+
+th,
+td {
+    border: 1px solid #ddd;
+    padding: 6px;
+    text-align: left;
+    vertical-align: top;
+}
+
+th {
+    background: #eceff1;
+}
+
+.thumb {
+    max-width: 110px;
+    max-height: 45px;
+    border: 1px solid #ddd;
+    background: #fff;
+}
+
+.link-input {
+    width: 260px;
+    max-width: 100%;
+    padding: 4px;
+    font-size: 11px;
+}
+
+.btn-review,
+.btn-copy,
+.btn-open,
+.btn-wa,
+.btn-back,
+.btn-save-error {
+    min-height: 32px;
+    padding: 5px 10px;
+    border: none;
+    border-radius: 4px;
+    background: #607d8b;
+    color: #fff;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.btn-delete {
+    min-height: 32px;
+    padding: 5px 10px;
+    border: none;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.review-label {
+    margin-top: 12px;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+.review-value {
+    margin-top: 4px;
+    padding: 8px;
+    border: 1px solid #eee;
+    background: #fafafa;
+    font-size: 13px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.review-img {
+    max-width: 220px;
+    max-height: 70px;
+    border: 1px solid #ddd;
+    background: #fff;
+}
+
+.review .sig-canvas {
+    max-width: 520px;
+    height: 140px;
+}
+
+#review-comments {
+    width: 100%;
+    min-height: 100px;
+    margin-top: 6px;
+    padding: 8px;
+    border: 1px solid #999;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    resize: none;
+    overflow: hidden;
+}
+
+.save-btn {
+    margin-top: 14px;
+}
+
+#pdfSheet {
+    position: absolute;
+    left: -10000px;
+    top: 0;
+    width: 210mm;
+    min-height: 297mm;
+    padding: 10mm 12mm;
+    background: #fff;
+    z-index: -1;
+    overflow: hidden;
+}
+
+@media (max-width: 820px) {
+    .paper {
+        width: 100%;
+        margin: 0;
+        padding: 18px;
+        box-shadow: none;
+    }
+
+    .form-row {
+        display: block;
+    }
+
+    .form-row label,
+    .form-row .field-label {
+        display: block;
+        width: auto;
+        margin-bottom: 1.5mm;
+    }
+
+    .form-row input[type="text"],
+    .form-row input[type="date"] {
+        width: 100%;
+    }
+
+    .upload-block {
+        margin-left: 0;
+    }
+
+    .admin-wrap {
+        padding: 10px;
+    }
+
+    .panel,
+    .review {
+        padding: 12px;
+    }
+
+    .login input,
+    .panel input[type="text"],
+    .panel input[type="password"],
+    .panel input[type="file"],
+    .panel textarea,
+    #review-comments {
+        width: 100%;
+        font-size: 16px;
+    }
+
+    .panel button,
+    .actions button,
+    .save-btn {
+        width: 100%;
+        min-height: 44px;
+        margin: 0 0 8px;
+        padding: 12px;
+        font-size: 16px;
+    }
+
+    .toolbar {
+        gap: 6px;
+        padding: 8px;
+    }
+
+    .toolbar button {
+        flex: 1 1 30%;
+        width: auto;
+        min-width: 0;
+        min-height: 44px;
+        margin: 0;
+        padding: 10px 6px;
+        font-size: 12.5px;
+        line-height: 1.2;
+    }
+
+    .link-input {
+        width: 100%;
+        font-size: 16px;
+    }
+
+    table {
+        font-size: 11px;
+    }
+
+    .thumb,
+    .review-img {
+        max-width: 100%;
+    }
+
+    .review .sig-canvas {
+        max-width: none;
+        height: 150px;
+    }
+
+    .btn-review,
+    .btn-copy,
+    .btn-open,
+    .btn-wa,
+    .btn-back,
+    .btn-save-error,
+    .btn-delete {
+        min-height: 38px;
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+
+    #tableWrap,
+    #rosterWrap,
+    #previewWrap {
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+.paper.output-mode {
+    width: 210mm;
+    min-height: 297mm;
+    padding: 10mm 12mm;
+}
+
+.paper.output-mode .logo {
+    width: 55mm;
+    margin-bottom: 2.5mm;
+}
+
+.paper.output-mode h1 {
+    font-size: 17px;
+}
+
+.paper.output-mode .subtitle {
+    margin: 1mm 0 4mm;
+    font-size: 9.5px;
+}
+
+.paper.output-mode .form-row {
+    margin-bottom: 3mm;
+}
+
+.paper.output-mode .form-row label,
+.paper.output-mode .field-label,
+.paper.output-mode .choice-title,
+.paper.output-mode .section-label {
+    font-size: 10.5px;
+}
+
+.paper.output-mode .form-row input[type="text"],
+.paper.output-mode .form-row input[type="date"],
+.paper.output-mode .static-value {
+    padding: 1mm 1.5mm;
+    font-size: 11px;
+}
+
+.paper.output-mode textarea.field,
+.paper.output-mode .static-text {
+    padding: 2mm;
+    font-size: 10.5px;
+    line-height: 1.35;
+}
+
+.paper.output-mode textarea.explanation,
+.paper.output-mode .static-text.explanation {
+    height: 34mm;
+    min-height: 34mm;
+}
+
+.paper.output-mode textarea.comments,
+.paper.output-mode .static-text.comments {
+    height: 30mm;
+    min-height: 30mm;
+}
+
+.paper.output-mode .sig-block {
+    margin-top: 3.5mm;
+}
+
+.paper.output-mode .sig-canvas,
+.paper.output-mode .static-signature {
+    height: 16mm;
+}
+
+.paper.output-mode .sig-caption {
+    margin-top: 1.5mm;
+    font-size: 10px;
+}
+
+.paper.output-mode .upload-block {
+    display: none;
+}
+
+@media print {
+    body {
+        background: #fff;
+    }
+
+    .toolbar,
+    #message,
+    .overlay {
+        display: none !important;
+    }
+
+    .paper,
+    .paper.output-mode {
+        width: auto;
+        min-height: auto;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+    }
+
+    .paper input,
+    .paper textarea {
+        border-color: #000;
+    }
+}

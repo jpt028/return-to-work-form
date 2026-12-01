@@ -1,0 +1,185 @@
+# Return to Work Form - GitHub Pages + Google Sheets
+
+A mobile-friendly Return to Work Form based on the supplied PDF template.
+Staff receive a personal link, complete the form, draw their signature, attach a
+medical certificate if needed, and submit it to the supervisor. The admin page
+handles the roster, personal links, review, supervisor signature, PDF export,
+saving the filled form, and printing.
+
+## Files
+
+- `index.html` - the fillable form staff open with their personal link.
+- `admin.html` - password-protected page for roster, links, submissions, review,
+  supervisor signing, saving the filled form, PDF export, and printing.
+- `config.js` - contains the Google Apps Script Web App URL.
+- `apps-script/Code.gs` - backend that stores the roster and submissions in a
+  Google Sheet, and stores medical certificates in Google Drive.
+- `apps-script/appsscript.json` - optional Apps Script manifest.
+- `xlsx.full.min.js` - Excel reader used by the admin page.
+- `html2canvas.min.js`, `jspdf.umd.min.js` - PDF export libraries.
+- `styles.css` - shared form and admin styling.
+- `form-common.js` - shared signature pad, date formatting, HTML/PDF helpers.
+- `assets/logo.png` - company logo taken from the supplied PDF.
+- `sample-roster.csv` - example roster file.
+
+## Setup (one time)
+
+### 1. Google Sheet + Apps Script
+
+1. Create a blank Google Sheet.
+2. In the Sheet, open **Extensions > Apps Script**.
+3. Replace the default code with `apps-script/Code.gs`.
+4. Change `ADMIN_PASSWORD` to a password you will remember.
+5. Click **Deploy > New deployment**.
+   - Type: **Web app**
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+6. Authorize the script when prompted. The script needs access to the Sheet and
+   Google Drive so it can save medical certificates.
+7. Copy the Web App URL (it ends in `/exec`).
+
+The first submission or roster upload creates these sheets automatically:
+
+- `Submissions` - every submitted form.
+- `Roster` - Staff No., Name, Shift, Link ID, Uploaded At.
+- `Settings` - reserved for future settings.
+
+Medical certificates are saved in a Drive folder named
+`Return to Work Medical Certificates`. The folder is created automatically.
+Each uploaded file is shared as "anyone with the link can view" so the admin can
+open it from the submissions table and the saved PDF.
+
+### 2. Configure the site
+
+1. Open `config.js`.
+2. Replace `PASTE_APPS_SCRIPT_EXEC_URL_HERE` with your `/exec` URL.
+3. Commit and push.
+
+### 3. GitHub Pages
+
+1. Create a repository such as `jpt028/return-to-work-form`.
+2. Push this folder to the `main` branch.
+3. Go to **Settings > Pages**.
+4. Source: **Deploy from a branch**, branch `main`, folder `/root`.
+5. Save and wait for the site to build.
+
+Live links after deployment:
+
+- Staff form: `https://jpt028.github.io/return-to-work-form/`
+- Admin page: `https://jpt028.github.io/return-to-work-form/admin.html`
+- Latest staff form: `https://jpt028.github.io/return-to-work-form/?v=20261201a`
+- Latest admin page: `https://jpt028.github.io/return-to-work-form/admin.html?v=20261201a`
+
+Use the cache-busted links after an update. The admin page also shows its
+version number near the top.
+
+## Workflow
+
+### 1. Upload the staff roster
+
+1. Open the admin page.
+2. Enter the admin password and click **Load submissions**. (The roster loads at
+   the same time.)
+3. Choose an Excel file (`.xlsx`, `.xls`) or CSV with columns:
+   - `Staff No.`
+   - `Staff Name` (or `Name`)
+   - `Shift`
+
+   For example, the supplied `Staff List.xlsx` can be uploaded directly. The
+   first row may be a header. Extra columns are ignored. If no header is
+   found, the first three columns are treated as Staff No., Name, Shift.
+4. Click **Upload roster**. Re-uploading keeps the existing personal Link IDs
+   for matching Staff No. values, so links already sent to staff keep working.
+
+### 2. Create personal links
+
+1. Type the staff numbers that should receive a form, one per line, in
+   **Staff numbers**.
+2. Click **Create personal links**. A form is created for each staff number.
+   Staff numbers that are not in the roster are still created so they can fill
+   in their own name and shift.
+3. For each staff member, use:
+   - **Copy** - copies the personal link.
+   - **WhatsApp** - opens WhatsApp with a ready-to-send message and the link.
+   - **Open** - opens the personal link.
+
+Example personal link:
+
+`https://jpt028.github.io/return-to-work-form/index.html?sid=...&v=20261201a`
+
+### 3. Staff complete the form
+
+- **Date** and **Date of Absence** use date pickers.
+- **Staff No.**, **Name**, and **Shift** are filled from the roster. If a roster
+  entry is missing a name or shift, the staff member can type it.
+- **Staff notified before the start of shift**: tick YES or NO.
+- **Medical certificate provided**: tick YES, MC ATTACHED, or NO.
+- When YES or MC ATTACHED is selected, the staff member can upload a JPEG, PNG,
+  or PDF medical certificate (up to 7 MB).
+- **Name of clinic/hospital** is a typed text field.
+- **Staff explanation** grows as the staff member types.
+- The staff signature box accepts finger or mouse drawing.
+- Staff never see the supervisor comments or supervisor signature fields.
+- Staff tap **Submit to Supervisor** once. The button is disabled while the
+  form is being submitted so repeated taps do not create duplicates.
+
+### 4. Review, sign, save, and print
+
+1. On the admin page, click **Load submissions** or **Refresh all**.
+2. Click **Review / Sign** on a submission.
+3. Check the submitted details and the medical certificate link.
+4. Type **Comments (supervisor)**.
+5. Draw the supervisor signature with finger or mouse.
+6. To remove a previously saved signature, click **Remove saved signature**
+   before saving.
+7. Use:
+   - **Save review** - saves comments and signature to the Sheet and shows a
+     **SAVED** confirmation.
+   - **Save filled form** - saves the review and downloads a self-contained HTML
+     file with the completed form.
+   - **Save as PDF** - saves the review and downloads an A4 PDF.
+   - **Print** - saves the review and opens the browser print dialog.
+8. If a staff member submitted more than once, click **Delete** on the duplicate
+   row, or use **Delete duplicates**. Duplicates are detected by the same Staff
+   No., Date, and Date of Absence; the newest submission is kept.
+
+## File names
+
+Saved files use this pattern:
+
+`Name_StaffNo._return_to_work_form.pdf`
+
+Example:
+
+`Juan_Carlos_12345_return_to_work_form.pdf`
+
+## Mobile admin use
+
+`admin.html` works on a phone:
+
+- Large touch-friendly buttons.
+- Tables scroll sideways.
+- The comments field expands while typing.
+- The supervisor signature pad accepts finger input.
+- The review page scrolls to the editor when **Review / Sign** is tapped.
+
+## A4 output
+
+- The explanation and supervisor comments fields grow while typing.
+- Before printing or PDF export, the form switches to fixed A4-sized boxes and
+  reduces the text size if needed so the whole form fits on one A4 page.
+- Signature pads redraw each stroke once with a fixed 2.4 px line width, round
+  caps, and round joins, so line thickness stays even.
+- Signatures are captured as images with their aspect ratio preserved.
+
+## Notes
+
+- The admin password lives only in `apps-script/Code.gs`. It is not stored in
+  the browser. A full browser refresh intentionally returns to the login screen.
+- If the admin page says the backend is unreachable, check `config.js` and make
+  sure the Apps Script deployment is set to **Anyone**.
+- If an uploaded medical certificate does not appear, check that the Apps Script
+  was authorized for Google Drive and that the file is under 7 MB.
+- Google Apps Script Web Apps do not return a normal response to the browser's
+  `no-cors` POST. The page reports a successful send after the request is
+  accepted; the saved row appears in the Sheet and in the admin list.
