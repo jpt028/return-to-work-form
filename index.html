@@ -46,12 +46,12 @@
         <div class="choice-title">STAFF NOTIFIED OF HIS/HER ABSENCE BEFORE THE START OF SHIFT</div>
         <div class="options">
             <label class="check-option">
-                <input type="radio" name="notified" value="Yes">
+                <input type="checkbox" name="notified" value="Yes">
                 <span class="check-box"></span>
                 <span>YES</span>
             </label>
             <label class="check-option">
-                <input type="radio" name="notified" value="No">
+                <input type="checkbox" name="notified" value="No">
                 <span class="check-box"></span>
                 <span>NO</span>
             </label>
@@ -62,26 +62,36 @@
         <div class="choice-title">MEDICAL CERTIFICATE PROVIDED</div>
         <div class="options">
             <label class="check-option">
-                <input type="radio" name="medical" value="Yes">
+                <input type="checkbox" name="medical" value="Yes">
                 <span class="check-box"></span>
                 <span>YES</span>
             </label>
             <label class="check-option">
-                <input type="radio" name="medical" value="MC Attached">
+                <input type="checkbox" name="medical" value="MC Attached">
                 <span class="check-box"></span>
                 <span>MC ATTACHED</span>
             </label>
             <label class="check-option">
-                <input type="radio" name="medical" value="No">
+                <input type="checkbox" name="medical" value="No">
                 <span class="check-box"></span>
                 <span>NO</span>
             </label>
         </div>
     </div>
 
+    <div class="no-mc-warning hidden" id="no-mc-note">
+        <strong>No medical certificate attached.</strong> Your absence may be treated as absenteeism.
+        Please inform your supervisor to discuss how your absence will be treated and the other options available.
+    </div>
+
     <div class="upload-block hidden" id="mc-upload-wrap">
-        <div><strong>Upload medical certificate</strong> (JPEG, PNG, or PDF):</div>
-        <input type="file" id="mc-file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
+        <div class="upload-title">
+            <span>Medical certificate</span>
+            <span class="optional-tag">OPTIONAL</span>
+        </div>
+        <div class="upload-warning" id="mc-required-note">Upload a JPEG, PNG or PDF of your medical certificate if you have one.</div>
+        <label class="upload-button" for="mc-file">Upload Medical Certificate</label>
+        <input type="file" id="mc-file" class="file-input-hidden" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
         <div class="upload-status" id="mc-status"></div>
         <div class="mc-preview" id="mc-preview"></div>
     </div>
@@ -112,14 +122,18 @@
         <div class="dialog-banner">SUBMITTED</div>
         <h2>Submitted successfully</h2>
         <p>Your Return to Work Form was sent to your supervisor for review.</p>
+        <p class="overlay-warning hidden" id="submit-overlay-note">
+            No medical certificate was provided. Your absence may be treated as absenteeism.
+            Please inform your supervisor to discuss how your absence will be treated and the other options available.
+        </p>
         <button type="button" id="btn-submit-ok">OK</button>
     </div>
 </div>
 
 <div id="pdfSheet" class="paper output-mode"></div>
 
-<script src="config.js?v=20261201e"></script>
-<script src="form-common.js?v=20261201e"></script>
+<script src="config.js?v=20261202a"></script>
+<script src="form-common.js?v=20261202a"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
 <script>
@@ -155,12 +169,15 @@ function selectedRadio(name) {
 }
 
 function setMessage(text) {
-    byId('message').textContent = text || '';
+    var box = byId('message');
+    box.textContent = text || '';
+    box.classList.remove('error');
 }
 
 function setMessageWithLink(text, url, label) {
     var box = byId('message');
     box.textContent = text || '';
+    box.classList.remove('error');
     var link = document.createElement('a');
     link.href = url;
     link.target = '_blank';
@@ -241,7 +258,7 @@ function lookupStaff() {
     jsonpGet({ action: 'lookup', id: staffLinkId }, function (data) {
         if (!data.ok) {
             staffLinkValid = false;
-            byId('btn-submit').disabled = true;
+            updateSubmitState();
             setMessage(data.error || 'This personal link is not valid. Please contact your supervisor.');
             return;
         }
@@ -252,10 +269,11 @@ function lookupStaff() {
         byId('f-staff-no').readOnly = !!data.staffNo;
         byId('f-name').readOnly = !!data.name;
         byId('f-shift').readOnly = !!data.shift;
+        updateSubmitState();
         setMessage(data.name && data.shift ? '' : 'Please complete any missing name or shift details.');
     }, function () {
         staffLinkValid = false;
-        byId('btn-submit').disabled = true;
+        updateSubmitState();
         setMessage('Could not load your staff details. Please check your internet connection or contact your supervisor.');
     });
 }
@@ -270,6 +288,38 @@ function updateMcVisibility() {
     } else {
         wrap.classList.remove('hidden');
     }
+    updateNoMcNote();
+    updateSubmitState();
+}
+
+function updateNoMcNote() {
+    var note = byId('no-mc-note');
+    if (!note) return;
+    var hasChoice = !!selectedRadio('medical');
+    if (hasChoice && !mcFileData) note.classList.remove('hidden');
+    else note.classList.add('hidden');
+}
+
+function updateSubmitState() {
+    var button = byId('btn-submit');
+    if (!button) return;
+    if (submitting) {
+        button.disabled = true;
+        return;
+    }
+    if (!staffLinkId || !staffLinkValid) {
+        button.disabled = true;
+        return;
+    }
+    button.disabled = false;
+}
+
+function setMcNote(text, attached) {
+    var note = byId('mc-required-note');
+    if (!note) return;
+    note.textContent = text;
+    if (attached) note.classList.add('attached');
+    else note.classList.remove('attached');
 }
 
 function resetMcFile() {
@@ -279,6 +329,9 @@ function resetMcFile() {
     mcFileType = '';
     byId('mc-status').textContent = '';
     byId('mc-preview').innerHTML = '';
+    setMcNote('Upload a JPEG, PNG or PDF of your medical certificate if you have one.', false);
+    updateNoMcNote();
+    updateSubmitState();
 }
 
 function handleMcFileChange() {
@@ -292,11 +345,13 @@ function handleMcFileChange() {
     if (!allowed) {
         input.value = '';
         byId('mc-status').textContent = 'Please choose a JPEG, PNG, or PDF file.';
+        setMcNote('That file type is not accepted. Upload a JPEG, PNG or PDF.', false);
         return;
     }
     if (file.size > 7 * 1024 * 1024) {
         input.value = '';
         byId('mc-status').textContent = 'The file is too large. Please choose a file smaller than 7 MB.';
+        setMcNote('The file is too large. Upload a file smaller than 7 MB.', false);
         return;
     }
     var reader = new FileReader();
@@ -305,6 +360,7 @@ function handleMcFileChange() {
         var comma = result.indexOf(',');
         if (comma === -1) {
             byId('mc-status').textContent = 'Could not read the selected file.';
+            setMcNote('Could not read the selected file. Please try again.', false);
             return;
         }
         mcFileData = result.slice(comma + 1);
@@ -312,6 +368,8 @@ function handleMcFileChange() {
         mcFileName = name;
         mcFileType = file.type || (ext === 'pdf' ? 'application/pdf' : 'image/' + ext);
         byId('mc-status').textContent = 'Selected: ' + name;
+        setMcNote('Certificate attached: ' + name, true);
+        updateNoMcNote();
         var preview = byId('mc-preview');
         preview.innerHTML = '';
         if (ext === 'pdf') {
@@ -327,9 +385,11 @@ function handleMcFileChange() {
             image.alt = 'Medical certificate preview';
             preview.appendChild(image);
         }
+        updateSubmitState();
     };
     reader.onerror = function () {
         byId('mc-status').textContent = 'Could not read the selected file.';
+        setMcNote('Could not read the selected file. Please try again.', false);
     };
     reader.readAsDataURL(file);
 }
@@ -402,9 +462,6 @@ function validateForm() {
     if (!selectedRadio('notified')) return 'Please select whether you notified your supervisor before the start of your shift.';
     if (!selectedRadio('medical')) return 'Please select whether a medical certificate was provided.';
     var medical = selectedRadio('medical');
-    if (medical === 'MC Attached' && !mcFileData) {
-        return 'Please upload your medical certificate, or choose another option.';
-    }
     if ((medical === 'Yes' || medical === 'MC Attached') && !valueOf('f-clinic')) {
         return 'Please enter the name of the clinic or hospital.';
     }
@@ -417,6 +474,7 @@ function submitForm() {
     var error = validateForm();
     if (error) {
         setMessage(error);
+        byId('message').classList.add('error');
         return;
     }
     submitting = true;
@@ -456,9 +514,10 @@ function submitForm() {
 function failSubmit(message) {
     submitting = false;
     var button = byId('btn-submit');
-    button.disabled = false;
     button.textContent = 'Submit to Supervisor';
+    updateSubmitState();
     setMessage(message);
+    byId('message').classList.add('error');
 }
 
 function verifySubmission(clientId, attempt) {
@@ -473,6 +532,11 @@ function verifySubmission(clientId, attempt) {
                 setMessage('Your form was received, but the medical certificate upload failed. Please send the file to your supervisor.');
             } else {
                 setMessage('');
+            }
+            var overlayNote = byId('submit-overlay-note');
+            if (overlayNote) {
+                if (!mcFileData) overlayNote.classList.remove('hidden');
+                else overlayNote.classList.add('hidden');
             }
             byId('submitOverlay').classList.remove('hidden');
             return;
@@ -497,12 +561,22 @@ Array.prototype.forEach.call(document.querySelectorAll('textarea.field'), functi
     autoGrow(field);
 });
 
-Array.prototype.forEach.call(document.getElementsByName('medical'), function (field) {
-    field.addEventListener('change', updateMcVisibility);
-});
-Array.prototype.forEach.call(document.getElementsByName('notified'), function (field) {
-    field.addEventListener('change', function () { setMessage(''); });
-});
+function setupChoiceGroup(name, onChange) {
+    var fields = document.getElementsByName(name);
+    Array.prototype.forEach.call(fields, function (field) {
+        field.addEventListener('change', function () {
+            if (field.checked) {
+                Array.prototype.forEach.call(fields, function (other) {
+                    if (other !== field) other.checked = false;
+                });
+            }
+            if (onChange) onChange();
+        });
+    });
+}
+
+setupChoiceGroup('medical', updateMcVisibility);
+setupChoiceGroup('notified', function () { setMessage(''); });
 
 byId('mc-file').addEventListener('change', handleMcFileChange);
 byId('btn-clear-staff-signature').addEventListener('click', function () {

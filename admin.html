@@ -14,7 +14,7 @@
 
 <div class="admin-wrap">
     <h1>Return to Work Form - Admin</h1>
-    <div class="version-line">Version 20261201e</div>
+    <div class="version-line">Version 20261202a</div>
     <div class="portal-nav">
         <a href="https://jpt028.github.io/">Staff Forms Portal</a>
         <button type="button" id="btn-logout">Log out</button>
@@ -43,6 +43,11 @@
             <button type="button" class="secondary" id="btn-refresh-roster">Refresh roster</button>
         </div>
 
+        <div class="actions search-bar">
+            <label for="rosterSearch"><strong>Find staff</strong></label>
+            <input type="search" id="rosterSearch" class="search-field" placeholder="Staff No., name or shift" autocomplete="off">
+            <span id="rosterCount"></span>
+        </div>
         <div id="rosterWrap">
             <table id="rosterTable">
                 <thead>
@@ -54,6 +59,7 @@
                         <th>Copy</th>
                         <th>WhatsApp</th>
                         <th>Open</th>
+                        <th>Delete</th>
                     </tr>
                 </thead>
                 <tbody id="rosterRows"></tbody>
@@ -71,6 +77,10 @@
             <span id="count"></span>
         </div>
         <div id="tableStatus"></div>
+        <div class="actions search-bar">
+            <label for="rowSearch"><strong>Find submission</strong></label>
+            <input type="search" id="rowSearch" class="search-field" placeholder="Name, staff no., date or clinic" autocomplete="off">
+        </div>
         <div id="tableWrap">
             <table id="rowsTable">
                 <thead>
@@ -164,8 +174,8 @@
     </div>
 </div>
 
-<script src="config.js?v=20261201e"></script>
-<script src="form-common.js?v=20261201e"></script>
+<script src="config.js?v=20261202a"></script>
+<script src="form-common.js?v=20261202a"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -279,7 +289,7 @@ function setTableStatus(text) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261201e';
+    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261202a';
 }
 
 function displayDate(value) {
@@ -304,9 +314,35 @@ function reviewedValue(row) {
     return String(row[16] || '').trim() ? 'Reviewed' : 'Not reviewed';
 }
 
+function searchText(value) {
+    return String(value == null ? '' : value).toLowerCase();
+}
+
+function rosterMatches(row, query) {
+    if (!query) return true;
+    return [row[0], row[1], row[2]].some(function (value) {
+        return searchText(value).indexOf(query) > -1;
+    });
+}
+
+function submissionMatches(row, query) {
+    if (!query) return true;
+    var values = [row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7],
+        row[8], row[9], row[13], reviewedValue(row),
+        RTW.formatDate(row[4]), RTW.formatDate(row[5])];
+    for (var i = 0; i < values.length; i++) {
+        if (searchText(values[i]).indexOf(query) > -1) return true;
+    }
+    return false;
+}
+
 function renderRows() {
+    var query = searchText(byId('rowSearch').value);
+    var visible = 0;
     var html = '';
     allRows.forEach(function (row, index) {
+        if (!submissionMatches(row, query)) return;
+        visible++;
         html += '<tr>' +
             '<td>' + RTW.escapeHtml(row[0]) + '</td>' +
             '<td>' + RTW.escapeHtml(row[1]) + '</td>' +
@@ -325,12 +361,18 @@ function renderRows() {
             '</tr>';
     });
     byId('rows').innerHTML = html;
-    byId('count').textContent = allRows.length + ' submission(s)';
+    byId('count').textContent = query
+        ? visible + ' of ' + allRows.length + ' submission(s)'
+        : allRows.length + ' submission(s)';
 }
 
 function renderRoster() {
+    var query = searchText(byId('rosterSearch').value);
+    var visible = 0;
     var html = '';
     allRoster.forEach(function (row, index) {
+        if (!rosterMatches(row, query)) return;
+        visible++;
         var link = personalLink(row);
         html += '<tr>' +
             '<td>' + RTW.escapeHtml(row[0]) + '</td>' +
@@ -340,9 +382,13 @@ function renderRoster() {
             '<td><button type="button" class="btn-copy" data-index="' + index + '">Copy</button></td>' +
             '<td><button type="button" class="btn-wa" data-index="' + index + '">WhatsApp</button></td>' +
             '<td><button type="button" class="btn-open" data-index="' + index + '">Open</button></td>' +
+            '<td><button type="button" class="btn-delete-staff danger" data-index="' + index + '">Delete</button></td>' +
             '</tr>';
     });
     byId('rosterRows').innerHTML = html;
+    byId('rosterCount').textContent = query
+        ? visible + ' of ' + allRoster.length + ' staff'
+        : allRoster.length + ' staff';
 }
 
 function handleRows(data) {
@@ -777,6 +823,24 @@ function printReview() {
     });
 }
 
+function deleteRosterStaff(index) {
+    var row = allRoster[index];
+    if (!row) return;
+    var remaining = [];
+    allRoster.forEach(function (item, i) {
+        if (i === index) return;
+        remaining.push({ staff: item[0], name: item[1], shift: item[2], id: item[3] });
+    });
+    setRosterStatus('Deleting staff member...');
+    postPayload({ action: 'uploadRoster', password: adminPassword, rows: remaining }, function (ok) {
+        setRosterStatus(ok ? 'Staff member deleted.' : 'Could not delete the staff member.');
+        if (!ok) return;
+        allRoster.splice(index, 1);
+        renderRoster();
+        setTimeout(loadRoster, 1200);
+    });
+}
+
 function deleteSubmission(index, afterDeleted) {
     var row = allRows[index];
     if (!row || !String(row[15] || '')) return;
@@ -940,8 +1004,22 @@ byId('rosterRows').addEventListener('click', function (event) {
     var openButton = findButton(event.target, 'btn-open', this);
     if (openButton) {
         window.open(personalLink(allRoster[parseInt(openButton.getAttribute('data-index'), 10)]), '_blank');
+        return;
+    }
+    var deleteButton = findButton(event.target, 'btn-delete-staff', this);
+    if (deleteButton) {
+        var index = parseInt(deleteButton.getAttribute('data-index'), 10);
+        var row = allRoster[index];
+        if (!row) return;
+        var label = String(row[0] || 'this staff member');
+        if (window.confirm('Delete ' + label + ' from the roster? Their personal link will stop working.')) {
+            deleteRosterStaff(index);
+        }
     }
 });
+
+byId('rosterSearch').addEventListener('input', renderRoster);
+byId('rowSearch').addEventListener('input', renderRows);
 
 supervisorPad = RTW.setupSignaturePad('review-supervisor-signature');
 

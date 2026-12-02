@@ -89,8 +89,8 @@ Live links after deployment:
 
 - Staff form: `https://jpt028.github.io/return-to-work-form/`
 - Admin page: `https://jpt028.github.io/return-to-work-form/admin.html`
-- Latest staff form: `https://jpt028.github.io/return-to-work-form/?v=20261201e`
-- Latest admin page: `https://jpt028.github.io/return-to-work-form/admin.html?v=20261201e`
+- Latest staff form: `https://jpt028.github.io/return-to-work-form/?v=20261202a`
+- Latest admin page: `https://jpt028.github.io/return-to-work-form/admin.html?v=20261202a`
 
 Use the cache-busted links after an update. The admin page also shows its
 version number near the top.
@@ -124,10 +124,13 @@ version number near the top.
    - **Copy** - copies the personal link.
    - **WhatsApp** - opens WhatsApp with a ready-to-send message and the link.
    - **Open** - opens the personal link.
+   - **Delete** - removes the staff member from the roster and disables their
+     personal link.
+4. Use **Find staff** to filter the roster by staff number, name, or shift.
 
 Example personal link:
 
-`https://jpt028.github.io/return-to-work-form/index.html?sid=...&v=20261201e`
+`https://jpt028.github.io/return-to-work-form/index.html?sid=...&v=20261202a`
 
 ### 3. Staff complete the form
 
@@ -137,7 +140,10 @@ Example personal link:
 - **Staff notified before the start of shift**: tick YES or NO.
 - **Medical certificate provided**: tick YES, MC ATTACHED, or NO.
 - When YES or MC ATTACHED is selected, the staff member can upload a JPEG, PNG,
-  or PDF medical certificate (up to 7 MB).
+  or PDF medical certificate (up to 7 MB). Uploading is optional: a form can
+  still be submitted without a file, and the staff member is reminded that the
+  absence may be treated as absenteeism and that they should inform their
+  supervisor about how the absence will be treated.
 - **Name of clinic/hospital** is a typed text field.
 - **Staff explanation** grows as the staff member types.
 - The staff signature box accepts finger or mouse drawing.

@@ -289,6 +289,112 @@ textarea.comments,
     font-size: 12px;
 }
 
+.upload-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.required-tag {
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #b3261e;
+    color: #fff;
+    font-size: 10px;
+    letter-spacing: .5px;
+}
+
+.optional-tag {
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #e8eef5;
+    color: #2c3e50;
+    font-size: 10px;
+    letter-spacing: .5px;
+}
+
+.upload-warning {
+    margin: 6px 0 9px;
+    padding: 8px 10px;
+    border-left: 4px solid #b3261e;
+    border-radius: 4px;
+    background: #fdecea;
+    color: #8c1d18;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.upload-warning.attached {
+    border-left-color: #1e7e34;
+    background: #e8f5e9;
+    color: #1b5e20;
+}
+
+.no-mc-warning {
+    margin: 0 0 4mm 48mm;
+    padding: 10px 12px;
+    border-left: 4px solid #b3261e;
+    border-radius: 4px;
+    background: #fdecea;
+    color: #8c1d18;
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+.overlay-warning {
+    margin: 12px 0;
+    padding: 10px 12px;
+    border-left: 4px solid #b3261e;
+    border-radius: 4px;
+    background: #fdecea;
+    color: #8c1d18;
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: left;
+}
+
+.upload-button {
+    display: inline-block;
+    padding: 11px 20px;
+    border-radius: 6px;
+    background: #b3261e;
+    color: #fff;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.upload-button:hover,
+.upload-button:focus {
+    background: #8c1d18;
+}
+
+.file-input-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+}
+
+#message.error {
+    margin: 10px auto;
+    max-width: 760px;
+    padding: 10px 12px;
+    border: 1px solid #f5c2c0;
+    border-radius: 6px;
+    background: #fdecea;
+    color: #8c1d18;
+    font-weight: bold;
+}
+
 .upload-status {
     margin-top: 1.5mm;
     font-size: 11.5px;
@@ -497,11 +603,17 @@ textarea.comments,
 .login input,
 .panel input[type="text"],
 .panel input[type="password"],
+.panel input[type="search"],
 .panel input[type="file"],
 .panel textarea {
     max-width: 100%;
     padding: 9px;
     font-size: 14px;
+}
+
+.search-field {
+    flex: 1 1 220px;
+    min-width: 160px;
 }
 
 .login input,
@@ -685,6 +797,16 @@ th {
         margin-left: 0;
     }
 
+    .no-mc-warning {
+        margin-left: 0;
+    }
+
+    .upload-button {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
     .admin-wrap {
         padding: 10px;
     }
@@ -697,6 +819,7 @@ th {
     .login input,
     .panel input[type="text"],
     .panel input[type="password"],
+    .panel input[type="search"],
     .panel input[type="file"],
     .panel textarea,
     #review-comments {
