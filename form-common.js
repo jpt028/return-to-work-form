@@ -77,10 +77,12 @@
         html.push('<div class="form-row"><span class="field-label">SHIFT:</span><span class="static-value">' + RTW.escapeHtml(data.shift) + '</span></div>');
         html.push('<div class="form-row"><span class="field-label">DATE OF ABSENCE:</span><span class="static-value">' + RTW.escapeHtml(RTW.formatDate(data.absenceDate)) + '</span></div>');
 
-        html.push('<div class="choice-block"><div class="choice-title">STAFF NOTIFIED OF HIS/HER ABSENCE BEFORE THE START OF SHIFT</div><div class="static-options">' +
-            RTW.staticOption('YES', notified === 'yes') +
-            RTW.staticOption('NO', notified === 'no') +
-            '</div></div>');
+        if (includeSupervisor) {
+            html.push('<div class="choice-block"><div class="choice-title">STAFF NOTIFIED OF HIS/HER ABSENCE BEFORE THE START OF SHIFT</div><div class="static-options">' +
+                RTW.staticOption('YES', notified === 'yes') +
+                RTW.staticOption('NO', notified === 'no') +
+                '</div></div>');
+        }
 
         html.push('<div class="choice-block"><div class="choice-title">MEDICAL CERTIFICATE PROVIDED</div><div class="static-options">' +
             RTW.staticOption('YES', medical === 'yes') +

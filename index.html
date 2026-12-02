@@ -43,22 +43,6 @@
     </div>
 
     <div class="choice-block">
-        <div class="choice-title">STAFF NOTIFIED OF HIS/HER ABSENCE BEFORE THE START OF SHIFT</div>
-        <div class="options">
-            <label class="check-option">
-                <input type="checkbox" name="notified" value="Yes">
-                <span class="check-box"></span>
-                <span>YES</span>
-            </label>
-            <label class="check-option">
-                <input type="checkbox" name="notified" value="No">
-                <span class="check-box"></span>
-                <span>NO</span>
-            </label>
-        </div>
-    </div>
-
-    <div class="choice-block">
         <div class="choice-title">MEDICAL CERTIFICATE PROVIDED</div>
         <div class="options">
             <label class="check-option">
@@ -87,9 +71,9 @@
     <div class="upload-block hidden" id="mc-upload-wrap">
         <div class="upload-title">
             <span>Medical certificate</span>
-            <span class="optional-tag">OPTIONAL</span>
+            <span class="required-tag">REQUIRED</span>
         </div>
-        <div class="upload-warning" id="mc-required-note">Upload a JPEG, PNG or PDF of your medical certificate if you have one.</div>
+        <div class="upload-warning" id="mc-required-note">A medical certificate is required. Upload a JPEG, PNG or PDF (maximum 7 MB).</div>
         <label class="upload-button" for="mc-file">Upload Medical Certificate</label>
         <input type="file" id="mc-file" class="file-input-hidden" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
         <div class="upload-status" id="mc-status"></div>
@@ -112,8 +96,18 @@
         </div>
     </div>
 
-    <div style="margin-top:10mm; text-align:center;">
+    <div class="submit-area">
+        <div class="submit-status hidden" id="submitStatus" role="alert" aria-live="assertive"></div>
         <button type="button" class="save-btn" id="btn-submit">Submit to Supervisor</button>
+    </div>
+</div>
+
+<div class="overlay hidden" id="formErrorOverlay">
+    <div class="dialog">
+        <div class="dialog-banner danger">NOT SUBMITTED</div>
+        <h2 id="formErrorTitle">Cannot submit yet</h2>
+        <p id="formErrorMessage"></p>
+        <button type="button" id="btn-form-error-ok">OK</button>
     </div>
 </div>
 
@@ -132,8 +126,8 @@
 
 <div id="pdfSheet" class="paper output-mode"></div>
 
-<script src="config.js?v=20261202a"></script>
-<script src="form-common.js?v=20261202a"></script>
+<script src="config.js?v=20261202b"></script>
+<script src="form-common.js?v=20261202b"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
 <script>
@@ -145,6 +139,7 @@ var mcFileDataUrl = '';
 var mcFileName = '';
 var mcFileType = '';
 var submitting = false;
+var validationTarget = '';
 
 function getQueryParam(name) {
     var match = new RegExp('[?&]' + name + '=([^&]*)').exec(window.location.search || '');
@@ -278,6 +273,13 @@ function lookupStaff() {
     });
 }
 
+function setMedicalChoice(value) {
+    var fields = document.getElementsByName('medical');
+    Array.prototype.forEach.call(fields, function (field) {
+        field.checked = field.value === value;
+    });
+}
+
 function updateMcVisibility() {
     var medical = selectedRadio('medical');
     var wrap = byId('mc-upload-wrap');
@@ -287,6 +289,7 @@ function updateMcVisibility() {
         byId('mc-file').value = '';
     } else {
         wrap.classList.remove('hidden');
+        if (mcFileData && medical === 'Yes') setMedicalChoice('MC Attached');
     }
     updateNoMcNote();
     updateSubmitState();
@@ -295,9 +298,15 @@ function updateMcVisibility() {
 function updateNoMcNote() {
     var note = byId('no-mc-note');
     if (!note) return;
-    var hasChoice = !!selectedRadio('medical');
-    if (hasChoice && !mcFileData) note.classList.remove('hidden');
+    if (selectedRadio('medical') === 'No') note.classList.remove('hidden');
     else note.classList.add('hidden');
+}
+
+function setSubmitStatus(text, kind) {
+    var box = byId('submitStatus');
+    if (!box) return;
+    box.textContent = text || '';
+    box.className = 'submit-status' + (text ? '' : ' hidden') + (kind ? ' ' + kind : '');
 }
 
 function updateSubmitState() {
@@ -305,13 +314,23 @@ function updateSubmitState() {
     if (!button) return;
     if (submitting) {
         button.disabled = true;
+        setSubmitStatus('Submitting your form. Please wait...', 'info');
         return;
     }
     if (!staffLinkId || !staffLinkValid) {
-        button.disabled = true;
+        button.disabled = false;
+        setSubmitStatus('Open the personal link sent by your supervisor to submit this form.', 'error');
         return;
     }
     button.disabled = false;
+    var medical = selectedRadio('medical');
+    if (medical && medical !== 'No' && !mcFileData) {
+        setSubmitStatus('Medical certificate required: attach a JPEG, PNG or PDF before submitting.', 'error');
+    } else if (medical === 'No') {
+        setSubmitStatus('No medical certificate selected. Your absence may be treated as absenteeism. Please inform your supervisor about the other options.', 'warning');
+    } else {
+        setSubmitStatus('', '');
+    }
 }
 
 function setMcNote(text, attached) {
@@ -329,7 +348,7 @@ function resetMcFile() {
     mcFileType = '';
     byId('mc-status').textContent = '';
     byId('mc-preview').innerHTML = '';
-    setMcNote('Upload a JPEG, PNG or PDF of your medical certificate if you have one.', false);
+    setMcNote('A medical certificate is required. Upload a JPEG, PNG or PDF (maximum 7 MB).', false);
     updateNoMcNote();
     updateSubmitState();
 }
@@ -367,6 +386,7 @@ function handleMcFileChange() {
         mcFileDataUrl = result;
         mcFileName = name;
         mcFileType = file.type || (ext === 'pdf' ? 'application/pdf' : 'image/' + ext);
+        if (selectedRadio('medical') !== 'No') setMedicalChoice('MC Attached');
         byId('mc-status').textContent = 'Selected: ' + name;
         setMcNote('Certificate attached: ' + name, true);
         updateNoMcNote();
@@ -401,7 +421,7 @@ function currentData() {
         name: valueOf('f-name'),
         shift: valueOf('f-shift'),
         absenceDate: valueOf('f-absence-date'),
-        notified: selectedRadio('notified'),
+        notified: '',
         medical: selectedRadio('medical'),
         clinic: valueOf('f-clinic'),
         explanation: valueOf('f-explanation'),
@@ -451,22 +471,50 @@ function printForm() {
     });
 }
 
+function failValidation(message, target) {
+    validationTarget = target || 'message';
+    return message;
+}
+
 function validateForm() {
-    if (!staffLinkId) return 'Please open the personal link sent by your supervisor.';
-    if (!staffLinkValid) return 'Please use the personal link sent by your supervisor.';
-    if (!valueOf('f-date')) return 'Please select the date.';
-    if (!valueOf('f-staff-no')) return 'Please enter your staff number.';
-    if (!valueOf('f-name')) return 'Please enter your name.';
-    if (!valueOf('f-shift')) return 'Please enter your shift.';
-    if (!valueOf('f-absence-date')) return 'Please select the date of absence.';
-    if (!selectedRadio('notified')) return 'Please select whether you notified your supervisor before the start of your shift.';
-    if (!selectedRadio('medical')) return 'Please select whether a medical certificate was provided.';
+    validationTarget = 'message';
+    if (!staffLinkId) return failValidation('Please open the personal link sent by your supervisor.', 'message');
+    if (!staffLinkValid) return failValidation('Please use the personal link sent by your supervisor.', 'message');
+    if (!valueOf('f-date')) return failValidation('Please select the date.', 'f-date');
+    if (!valueOf('f-staff-no')) return failValidation('Please enter your staff number.', 'f-staff-no');
+    if (!valueOf('f-name')) return failValidation('Please enter your name.', 'f-name');
+    if (!valueOf('f-shift')) return failValidation('Please enter your shift.', 'f-shift');
+    if (!valueOf('f-absence-date')) return failValidation('Please select the date of absence.', 'f-absence-date');
+    if (!selectedRadio('medical')) return failValidation('Please select whether a medical certificate was provided.', 'medical');
     var medical = selectedRadio('medical');
-    if ((medical === 'Yes' || medical === 'MC Attached') && !valueOf('f-clinic')) {
-        return 'Please enter the name of the clinic or hospital.';
+    if (medical !== 'No' && !mcFileData) {
+        return failValidation('Medical certificate required. Attach a JPEG, PNG or PDF before submitting.', 'mc-upload-wrap');
     }
-    if (!staffSignaturePad || !staffSignaturePad.hasInk()) return 'Please sign in the Staff Signature box.';
+    if (medical !== 'No' && !valueOf('f-clinic')) {
+        return failValidation('Please enter the name of the clinic or hospital.', 'f-clinic');
+    }
+    if (!staffSignaturePad || !staffSignaturePad.hasInk()) return failValidation('Please sign in the Staff Signature box.', 'staff-signature');
     return '';
+}
+
+function showFormError(message, target, title) {
+    validationTarget = target || 'message';
+    byId('formErrorTitle').textContent = title || (/medical certificate/i.test(message)
+        ? 'Medical certificate required'
+        : 'Cannot submit yet');
+    byId('formErrorMessage').textContent = message;
+    byId('formErrorOverlay').classList.remove('hidden');
+    setSubmitStatus(message, 'error');
+}
+
+function scrollToTarget(target) {
+    var element = byId(target || 'message');
+    if (!element || !element.scrollIntoView) return;
+    try {
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (err) {
+        element.scrollIntoView();
+    }
 }
 
 function submitForm() {
@@ -475,6 +523,7 @@ function submitForm() {
     if (error) {
         setMessage(error);
         byId('message').classList.add('error');
+        showFormError(error, validationTarget);
         return;
     }
     submitting = true;
@@ -482,6 +531,7 @@ function submitForm() {
     button.disabled = true;
     button.textContent = 'Submitting...';
     setMessage('Submitting your form...');
+    setSubmitStatus('Submitting your form. Please wait...', 'info');
     var data = currentData();
     var clientId = 'rtw-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
     postPayload({
@@ -518,6 +568,7 @@ function failSubmit(message) {
     updateSubmitState();
     setMessage(message);
     byId('message').classList.add('error');
+    showFormError(message, 'message', 'Submission not confirmed');
 }
 
 function verifySubmission(clientId, attempt) {
@@ -528,6 +579,7 @@ function verifySubmission(clientId, attempt) {
     jsonpGet({ action: 'check', id: clientId }, function (data) {
         if (data && data.ok && data.found) {
             byId('btn-submit').textContent = 'Submitted';
+            setSubmitStatus('Your form was submitted successfully.', 'success');
             if (data.mc === false && mcFileData) {
                 setMessage('Your form was received, but the medical certificate upload failed. Please send the file to your supervisor.');
             } else {
@@ -576,7 +628,6 @@ function setupChoiceGroup(name, onChange) {
 }
 
 setupChoiceGroup('medical', updateMcVisibility);
-setupChoiceGroup('notified', function () { setMessage(''); });
 
 byId('mc-file').addEventListener('change', handleMcFileChange);
 byId('btn-clear-staff-signature').addEventListener('click', function () {
@@ -589,12 +640,16 @@ byId('btn-submit').addEventListener('click', submitForm);
 byId('btn-submit-ok').addEventListener('click', function () {
     byId('submitOverlay').classList.add('hidden');
 });
+byId('btn-form-error-ok').addEventListener('click', function () {
+    byId('formErrorOverlay').classList.add('hidden');
+    scrollToTarget(validationTarget);
+});
 
 if (staffLinkId) {
     lookupStaff();
 } else {
-    byId('btn-submit').disabled = true;
     setMessage('Please open the personal link sent by your supervisor.');
+    setSubmitStatus('Open the personal link sent by your supervisor to submit this form.', 'error');
 }
 </script>
 </body>

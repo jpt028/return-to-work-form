@@ -89,8 +89,8 @@ Live links after deployment:
 
 - Staff form: `https://jpt028.github.io/return-to-work-form/`
 - Admin page: `https://jpt028.github.io/return-to-work-form/admin.html`
-- Latest staff form: `https://jpt028.github.io/return-to-work-form/?v=20261202a`
-- Latest admin page: `https://jpt028.github.io/return-to-work-form/admin.html?v=20261202a`
+- Latest staff form: `https://jpt028.github.io/return-to-work-form/?v=20261202b`
+- Latest admin page: `https://jpt028.github.io/return-to-work-form/admin.html?v=20261202b`
 
 Use the cache-busted links after an update. The admin page also shows its
 version number near the top.
@@ -130,26 +130,29 @@ version number near the top.
 
 Example personal link:
 
-`https://jpt028.github.io/return-to-work-form/index.html?sid=...&v=20261202a`
+`https://jpt028.github.io/return-to-work-form/index.html?sid=...&v=20261202b`
 
 ### 3. Staff complete the form
 
 - **Date** and **Date of Absence** use date pickers.
 - **Staff No.**, **Name**, and **Shift** are filled from the roster. If a roster
   entry is missing a name or shift, the staff member can type it.
-- **Staff notified before the start of shift**: tick YES or NO.
+- **Staff notified before the start of shift** is not shown to staff. It is
+  visible to the admin during review and appears only in forms printed or saved
+  by the admin.
 - **Medical certificate provided**: tick YES, MC ATTACHED, or NO.
-- When YES or MC ATTACHED is selected, the staff member can upload a JPEG, PNG,
-  or PDF medical certificate (up to 7 MB). Uploading is optional: a form can
-  still be submitted without a file, and the staff member is reminded that the
-  absence may be treated as absenteeism and that they should inform their
-  supervisor about how the absence will be treated.
+- YES and MC ATTACHED require a JPEG, PNG, or PDF medical certificate (up to
+  7 MB). Once a file is attached, MC ATTACHED is marked automatically.
+- NO allows submission without a file, with a prominent reminder that the
+  absence may be treated as absenteeism and that the staff member should inform
+  their supervisor about the other options.
 - **Name of clinic/hospital** is a typed text field.
 - **Staff explanation** grows as the staff member types.
 - The staff signature box accepts finger or mouse drawing.
 - Staff never see the supervisor comments or supervisor signature fields.
-- Staff tap **Submit to Supervisor** once. The button is disabled while the
-  form is being submitted so repeated taps do not create duplicates.
+- If anything is missing, a large **NOT SUBMITTED** dialog explains exactly
+  what is needed. Staff tap **Submit to Supervisor** once; duplicate taps are
+  blocked while the form is submitting.
 
 ### 4. Review, sign, save, and print
 
