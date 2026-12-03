@@ -96,8 +96,8 @@ Live links after deployment:
 
 - Staff form: `https://jpt028.github.io/return-to-work-form/`
 - Admin page: `https://jpt028.github.io/return-to-work-form/admin.html`
-- Latest staff form: `https://jpt028.github.io/return-to-work-form/?v=20261203c`
-- Latest admin page: `https://jpt028.github.io/return-to-work-form/admin.html?v=20261203c`
+- Latest staff form: `https://jpt028.github.io/return-to-work-form/?v=20261203d`
+- Latest admin page: `https://jpt028.github.io/return-to-work-form/admin.html?v=20261203d`
 
 Use the cache-busted links after an update. The admin page also shows its
 version number near the top.
@@ -129,7 +129,8 @@ version number near the top.
    in their own name and shift.
 3. For each staff member, use:
    - **Copy** - copies the personal link.
-   - **WhatsApp** - opens WhatsApp with a ready-to-send message and the link.
+   - **WhatsApp** - opens WhatsApp with a ready-to-send message, the link, and
+     the Data Privacy Notice.
    - **Open** - opens the personal link.
    - **Delete** - removes the staff member from the roster and disables their
      personal link.
@@ -137,7 +138,7 @@ version number near the top.
 
 Example personal link:
 
-`https://jpt028.github.io/return-to-work-form/index.html?sid=...&v=20261203c`
+`https://jpt028.github.io/return-to-work-form/index.html?sid=...&v=20261203d`
 
 ### 3. Staff complete the form
 
@@ -161,6 +162,9 @@ Example personal link:
 - **Name of clinic/hospital** is a typed text field.
 - **Staff explanation** grows as the staff member types.
 - The staff signature box is required and accepts finger or mouse drawing.
+- The **Data Privacy Notice** is shown before the submit button. Staff must tick
+  **I have read and understood the Data Privacy Notice** before the form can be
+  submitted.
 - Staff never see the supervisor comments or supervisor signature fields.
 - If anything is missing, a large **NOT SUBMITTED** dialog explains exactly
   what is needed. Staff tap **Submit to Supervisor** once; duplicate taps are
@@ -169,27 +173,31 @@ Example personal link:
 ### 4. Review, sign, save, and print
 
 1. On the admin page, click **Refresh submissions** or **Refresh all**. The
-   newest submission is always shown at the top.
+   **Submissions** panel is shown above the roster, and the newest submission is
+   always shown at the top.
 2. Click **Review / Sign** on a submission.
 3. Check the submitted details and the medical certificate link.
-4. Type **Comments (supervisor)**.
-5. Draw the supervisor signature with finger or mouse. The supervisor signature
+4. Select **YES** or **NO** for **Staff notified of absence before the start of
+   shift**. This answer is required before saving, printing, or creating a PDF.
+5. Type **Comments (supervisor)**.
+6. Draw the supervisor signature with finger or mouse. The supervisor signature
    is required before saving, printing, or creating a PDF.
-6. To remove a previously saved signature, click **Remove saved signature**
+7. To remove a previously saved signature, click **Remove saved signature**
    before saving.
-7. Use:
+8. Use:
    - **Save review** - saves comments and signature to the Sheet and shows a
      **SAVED** confirmation.
    - **Save filled form** - saves the review and downloads a self-contained HTML
      file with the completed form.
    - **Save as PDF** - saves the review and downloads an A4 PDF.
-   - **Print** - saves the review and opens the browser print dialog.
-8. In the submissions table, use **Print MC** below **View MC** to print the
+   - **Print** - saves the review and opens the browser print dialog. The form
+     is scaled to fit one A4 page.
+9. In the submissions table, use **Print MC** below **View MC** to print the
    medical certificate, or **Print RTW form** below **Review / Sign** to print
    the completed form directly.
-9. If a staff member submitted more than once, click **Delete** on the duplicate
-   row, or use **Delete duplicates**. Duplicates are detected by the same Staff
-   No., Date, and absence date range; the newest submission is kept.
+10. If a staff member submitted more than once, click **Delete** on the duplicate
+    row, or use **Delete duplicates**. Duplicates are detected by the same Staff
+    No., Date, and absence date range; the newest submission is kept.
 
 ## File names
 

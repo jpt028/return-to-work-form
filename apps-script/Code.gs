@@ -98,9 +98,16 @@ function doPost(e) {
 
     if (payload.action === 'update') {
       if (!isAdmin(payload.password)) return output({ ok: false, error: 'Incorrect password.' });
+      var notifiedValue = payload.notified === undefined ? '' : String(payload.notified || '').trim();
+      if (payload.notified !== undefined && notifiedValue !== 'Yes' && notifiedValue !== 'No') {
+        return output({ ok: false, error: 'Please select whether the staff notified of the absence before the start of shift.' });
+      }
       var last = sheet.getLastRow();
       for (var r = 2; r <= last; r++) {
         if (String(sheet.getRange(r, 16).getValue()) === String(payload.id || '')) {
+          if (notifiedValue === 'Yes' || notifiedValue === 'No') {
+            sheet.getRange(r, 7).setValue(notifiedValue);
+          }
           sheet.getRange(r, 14).setValue(payload.comments || '');
           if (payload.supervisorSignature) {
             sheet.getRange(r, 15).setValue(payload.supervisorSignature);

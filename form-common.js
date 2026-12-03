@@ -226,7 +226,7 @@
         return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">' +
             '<meta name="viewport" content="width=device-width, initial-scale=1">' +
             '<title>' + RTW.escapeHtml(title) + '</title><style>' + RTW.cssText +
-            '\n@page { size: A4; margin: 0; }\nbody { background: #fff; }\n.paper { margin: 0 auto; box-shadow: none; }\n' +
+            '\n@page { size: A4 portrait; margin: 10mm 12mm; }\nhtml, body { margin: 0; padding: 0; background: #fff; }\n.paper { margin: 0 auto; box-shadow: none; }\n' +
             '</style></head><body><div class="paper output-mode">' + bodyHtml + '</div></body></html>';
     };
 
@@ -245,6 +245,20 @@
         });
     };
 
+    RTW.fitPrintDocument = function (doc) {
+        try {
+            var paper = doc.querySelector('.paper');
+            if (!paper) return;
+            paper.style.zoom = '';
+            var pxPerMm = 96 / 25.4;
+            var contentMm = (paper.scrollHeight / pxPerMm) - 20;
+            var availableMm = 297 - 22;
+            if (contentMm > availableMm) {
+                paper.style.zoom = String(Math.max(0.5, availableMm / contentMm));
+            }
+        } catch (err) {}
+    };
+
     RTW.printHtml = function (bodyHtml, title) {
         RTW.ensureAssets(function () {
             var html = RTW.staticDocument(bodyHtml, title);
@@ -261,6 +275,7 @@
             doc.open();
             doc.write(html);
             doc.close();
+            RTW.fitPrintDocument(doc);
             setTimeout(function () {
                 try {
                     frame.contentWindow.focus();

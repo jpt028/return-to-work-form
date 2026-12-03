@@ -104,6 +104,15 @@
         </div>
     </div>
 
+    <div class="privacy-block">
+        <div class="privacy-title">DATA PRIVACY NOTICE</div>
+        <p class="privacy-text">By submitting this form, you acknowledge that all personal data and uploaded files are collected strictly for official purposes and stored securely in a private account controlled by the web application owner. Following form completion, printing, and submission, all submitted data and attachments are automatically purged after 7 days.</p>
+        <label class="privacy-check">
+            <input type="checkbox" id="f-privacy">
+            <span>I have read and understood the Data Privacy Notice. <span class="required-inline">REQUIRED</span></span>
+        </label>
+    </div>
+
     <div class="submit-area">
         <div class="submit-status hidden" id="submitStatus" role="alert" aria-live="assertive"></div>
         <button type="button" class="save-btn" id="btn-submit">Submit to Supervisor</button>
@@ -134,8 +143,8 @@
 
 <div id="pdfSheet" class="paper output-mode"></div>
 
-<script src="config.js?v=20261203c"></script>
-<script src="form-common.js?v=20261203c"></script>
+<script src="config.js?v=20261203d"></script>
+<script src="form-common.js?v=20261203d"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
 <script>
@@ -534,6 +543,7 @@ function validateForm() {
         return failValidation('Please enter the name of the clinic or hospital.', 'f-clinic');
     }
     if (!staffSignaturePad || !staffSignaturePad.hasInk()) return failValidation('Please sign in the Staff Signature box.', 'staff-signature');
+    if (!byId('f-privacy').checked) return failValidation('Please tick "I have read and understood the Data Privacy Notice" before submitting.', 'f-privacy');
     return '';
 }
 

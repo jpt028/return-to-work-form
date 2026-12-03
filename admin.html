@@ -14,7 +14,7 @@
 
 <div class="admin-wrap">
     <h1>Return to Work Form - Admin</h1>
-    <div class="version-line">Version 20261203c</div>
+    <div class="version-line">Version 20261203d</div>
     <div class="portal-nav">
         <a href="https://jpt028.github.io/">Staff Forms Portal</a>
         <button type="button" id="btn-logout">Log out</button>
@@ -25,6 +25,45 @@
         <input type="password" id="password" placeholder="Enter admin password" autocomplete="current-password">
         <button type="button" id="btn-load">Load submissions</button>
         <div id="status"></div>
+    </div>
+
+    <div class="panel hidden" id="actions">
+        <h2>Submissions</h2>
+        <div class="actions">
+            <button type="button" id="btn-refresh-submissions">Refresh submissions</button>
+            <button type="button" class="secondary" id="btn-refresh-all">Refresh all</button>
+            <button type="button" class="secondary" id="btn-load-rows">Load submissions</button>
+            <button type="button" class="secondary" id="btn-export-csv">Export CSV</button>
+            <button type="button" class="danger" id="btn-delete-duplicates">Delete duplicates</button>
+            <span id="count"></span>
+        </div>
+        <div id="tableStatus"></div>
+        <div class="actions search-bar">
+            <label for="rowSearch"><strong>Find submission</strong></label>
+            <input type="search" id="rowSearch" class="search-field" placeholder="Name, staff no., date or clinic" autocomplete="off">
+        </div>
+        <div id="tableWrap">
+            <table id="rowsTable">
+                <thead>
+                    <tr>
+                        <th>Submitted</th>
+                        <th>Name</th>
+                        <th>Staff No.</th>
+                        <th>Shift</th>
+                        <th>Date</th>
+                        <th>Absence dates / days</th>
+                        <th>Notified</th>
+                        <th>Medical certificate</th>
+                        <th>Clinic / hospital</th>
+                        <th>Staff signature</th>
+                        <th>Supervisor review</th>
+                        <th>Review</th>
+                        <th>Delete</th>
+                    </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+            </table>
+        </div>
     </div>
 
     <div class="panel hidden" id="rosterPanel">
@@ -67,48 +106,23 @@
         </div>
     </div>
 
-    <div class="panel hidden" id="actions">
-        <h2>Submissions</h2>
-        <div class="actions">
-            <button type="button" id="btn-refresh-submissions">Refresh submissions</button>
-            <button type="button" class="secondary" id="btn-refresh-all">Refresh all</button>
-            <button type="button" class="secondary" id="btn-load-rows">Load submissions</button>
-            <button type="button" class="secondary" id="btn-export-csv">Export CSV</button>
-            <button type="button" class="danger" id="btn-delete-duplicates">Delete duplicates</button>
-            <span id="count"></span>
-        </div>
-        <div id="tableStatus"></div>
-        <div class="actions search-bar">
-            <label for="rowSearch"><strong>Find submission</strong></label>
-            <input type="search" id="rowSearch" class="search-field" placeholder="Name, staff no., date or clinic" autocomplete="off">
-        </div>
-        <div id="tableWrap">
-            <table id="rowsTable">
-                <thead>
-                    <tr>
-                        <th>Submitted</th>
-                        <th>Name</th>
-                        <th>Staff No.</th>
-                        <th>Shift</th>
-                        <th>Date</th>
-                        <th>Absence dates / days</th>
-                        <th>Notified</th>
-                        <th>Medical certificate</th>
-                        <th>Clinic / hospital</th>
-                        <th>Staff signature</th>
-                        <th>Supervisor review</th>
-                        <th>Review</th>
-                        <th>Delete</th>
-                    </tr>
-                </thead>
-                <tbody id="rows"></tbody>
-            </table>
-        </div>
-    </div>
-
     <div class="review hidden" id="editor">
         <h2>Review and sign</h2>
         <div id="reviewInfo"></div>
+
+        <div class="review-label">Staff notified of absence before the start of shift <span class="required-inline">REQUIRED</span></div>
+        <div class="options review-options" id="review-notified-options">
+            <label class="radio-option">
+                <input type="radio" name="review-notified" value="Yes">
+                <span class="radio-box"></span>
+                <span>YES</span>
+            </label>
+            <label class="radio-option">
+                <input type="radio" name="review-notified" value="No">
+                <span class="radio-box"></span>
+                <span>NO</span>
+            </label>
+        </div>
 
         <div class="review-label">Comments (supervisor)</div>
         <textarea id="review-comments" placeholder="Type your comments here..."></textarea>
@@ -144,8 +158,8 @@
 
 <div class="overlay hidden" id="reviewErrorOverlay">
     <div class="dialog">
-        <div class="dialog-banner danger">SIGNATURE REQUIRED</div>
-        <h2>Supervisor signature is required</h2>
+        <div class="dialog-banner danger" id="reviewErrorBanner">SIGNATURE REQUIRED</div>
+        <h2 id="reviewErrorTitle">Supervisor signature is required</h2>
         <p id="reviewErrorMessage">Please sign in the supervisor signature box before saving or printing this form.</p>
         <button type="button" id="btn-review-error-ok">OK</button>
     </div>
@@ -184,8 +198,8 @@
     </div>
 </div>
 
-<script src="config.js?v=20261203c"></script>
-<script src="form-common.js?v=20261203c"></script>
+<script src="config.js?v=20261203d"></script>
+<script src="form-common.js?v=20261203d"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -311,7 +325,7 @@ function setTableStatus(text) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261203c';
+    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261203d';
 }
 
 function displayDate(value) {
@@ -651,7 +665,9 @@ function whatsappLink(row) {
     var name = String(row[1] || '').trim();
     var message = (name ? 'Hello ' + name + ',\n\n' : 'Hello,\n\n') +
         'Please complete your Return to Work Form using this personal link:\n' +
-        link + '\n\nThank you.';
+        link + '\n\n' +
+        'By submitting this form, you acknowledge that all personal data and uploaded files are collected strictly for official purposes and stored securely in a private account controlled by the web application owner. Following form completion, printing, and submission, all submitted data and attachments are automatically purged after 7 days.\n\n' +
+        'Thank you.';
     return 'https://wa.me/?text=' + encodeURIComponent(message);
 }
 
@@ -707,6 +723,11 @@ function openReview(index) {
         : '<div class="review-value">None</div>';
     byId('reviewInfo').innerHTML = html;
 
+    var notifiedValue = String(row[6] || '').trim();
+    Array.prototype.forEach.call(document.getElementsByName('review-notified'), function (input) {
+        input.checked = input.value === notifiedValue;
+    });
+
     byId('review-comments').value = row[13] || '';
     var saved = String(row[14] || '');
     if (saved.indexOf('data:image') === 0) {
@@ -758,7 +779,10 @@ function hasSignature(value) {
     return String(value || '').indexOf('data:image') === 0;
 }
 
-function showReviewError(message, target) {
+function showReviewError(message, target, title) {
+    var heading = title || (/notified/i.test(message) ? 'Staff notified answer required' : 'Supervisor signature is required');
+    byId('reviewErrorTitle').textContent = heading;
+    byId('reviewErrorBanner').textContent = /notified/i.test(message) ? 'ANSWER REQUIRED' : 'SIGNATURE REQUIRED';
     byId('reviewErrorMessage').textContent = message;
     byId('reviewErrorOverlay').classList.remove('hidden');
     if (target) {
@@ -788,6 +812,12 @@ function saveReview(afterSaved) {
         showReviewError('Please sign in the supervisor signature box before saving this review.', 'review-supervisor-signature');
         return;
     }
+    var notifiedInput = document.querySelector('input[name="review-notified"]:checked');
+    var notified = notifiedInput ? notifiedInput.value : '';
+    if (notified !== 'Yes' && notified !== 'No') {
+        showReviewError('Please select YES or NO for "Staff notified of absence before the start of shift" before saving this review.', 'review-notified-options');
+        return;
+    }
     var comments = byId('review-comments').value;
     var saveButton = byId('btn-save-review');
     var pdfButton = byId('btn-save-review-pdf');
@@ -796,6 +826,7 @@ function saveReview(afterSaved) {
         password: adminPassword,
         id: row[15],
         comments: comments,
+        notified: notified,
         supervisorSignature: signature,
         clearSupervisorSignature: false
     };
@@ -809,6 +840,7 @@ function saveReview(afterSaved) {
         if (!ok) return;
         row[13] = comments;
         row[14] = signature;
+        row[6] = notified;
         row[16] = new Date().toISOString();
         if (supervisorPad) supervisorPad.clearPad();
         clearedSupervisor = false;
@@ -817,7 +849,6 @@ function saveReview(afterSaved) {
         renderRows();
         byId('reviewSavedOverlay').classList.remove('hidden');
         if (afterSaved) afterSaved();
-        else setTimeout(loadRows, 1200);
     });
 }
 
@@ -926,6 +957,11 @@ function printSubmission(index) {
     if (!hasSignature(row[14])) {
         openReview(index);
         showReviewError('Please sign as supervisor before printing this Return to Work form.', 'review-supervisor-signature');
+        return;
+    }
+    if (!String(row[6] || '').trim()) {
+        openReview(index);
+        showReviewError('Please select YES or NO for "Staff notified of absence before the start of shift" before printing this Return to Work form.', 'review-notified-options');
         return;
     }
     var data = formDataFromRow(row);

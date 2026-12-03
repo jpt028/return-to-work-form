@@ -395,6 +395,49 @@ textarea.comments,
     font-weight: bold;
 }
 
+.privacy-block {
+    margin-top: 6mm;
+    padding: 3mm 4mm;
+    border: 1px solid #c9d2da;
+    border-radius: 5px;
+    background: #f7f9fa;
+}
+
+.privacy-title {
+    margin-bottom: 2mm;
+    font-size: 11.5px;
+    font-weight: bold;
+    letter-spacing: .3px;
+}
+
+.privacy-text {
+    margin: 0 0 3mm;
+    font-size: 10.5px;
+    line-height: 1.4;
+    text-align: justify;
+}
+
+.privacy-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 2.5mm;
+    font-size: 11.5px;
+    font-weight: bold;
+    line-height: 1.35;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.privacy-check input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: #2c3e50;
+    cursor: pointer;
+}
+
 .submit-area {
     margin-top: 10mm;
     text-align: center;
@@ -778,6 +821,58 @@ th {
     font-size: 13px;
 }
 
+.review-options {
+    margin: 8px 0 4px;
+}
+
+.radio-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.radio-option input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.radio-box {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #2c3e50;
+    border-radius: 50%;
+    background: #fff;
+}
+
+.radio-box::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: transparent;
+}
+
+.radio-option input:checked + .radio-box::after {
+    background: #2c3e50;
+}
+
+.radio-option input:focus-visible + .radio-box {
+    outline: 2px solid #3498db;
+    outline-offset: 2px;
+}
+
 .review-value {
     margin-top: 4px;
     padding: 8px;
@@ -1046,6 +1141,8 @@ th {
         margin: 0;
         padding: 0;
         box-shadow: none;
+        break-inside: avoid;
+        page-break-inside: avoid;
     }
 
     .paper input,
