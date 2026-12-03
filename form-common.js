@@ -12,10 +12,15 @@
             .replace(/'/g, '&#39;');
     };
 
+    RTW.dateOnly = function (value) {
+        var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || '').trim());
+        return match ? match[1] + '-' + match[2] + '-' + match[3] : '';
+    };
+
     RTW.formatDate = function (value) {
         var text = String(value || '').trim();
         if (!text) return '';
-        var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+        var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
         if (!match) return text;
         var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         var month = months[parseInt(match[2], 10) - 1] || match[2];
@@ -29,6 +34,44 @@
         if (month.length < 2) month = '0' + month;
         if (day.length < 2) day = '0' + day;
         return now.getFullYear() + '-' + month + '-' + day;
+    };
+
+    RTW.dateRangeDays = function (start, end) {
+        var startMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(start || '').trim());
+        var endMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(end || '').trim());
+        if (!startMatch || !endMatch) return 0;
+        var startTime = Date.UTC(
+            parseInt(startMatch[1], 10),
+            parseInt(startMatch[2], 10) - 1,
+            parseInt(startMatch[3], 10)
+        );
+        var endTime = Date.UTC(
+            parseInt(endMatch[1], 10),
+            parseInt(endMatch[2], 10) - 1,
+            parseInt(endMatch[3], 10)
+        );
+        if (endTime < startTime) return 0;
+        return Math.round((endTime - startTime) / 86400000) + 1;
+    };
+
+    RTW.absenceParts = function (data) {
+        data = data || {};
+        var start = String(data.absenceDate || '').trim();
+        var end = String(data.absenceEnd || '').trim();
+        var days = parseInt(data.absenceDays, 10);
+        var packed = /^(\d{4}-\d{2}-\d{2})\|(\d{4}-\d{2}-\d{2})\|(\d+)$/.exec(start);
+        if (packed) {
+            start = packed[1];
+            if (!end) end = packed[2];
+            if (!(days > 0)) days = parseInt(packed[3], 10);
+        }
+        if (!end) end = start;
+        if (!(days > 0)) days = RTW.dateRangeDays(start, end);
+        return { start: start, end: end, days: days };
+    };
+
+    RTW.absenceDays = function (data) {
+        return RTW.absenceParts(data).days;
     };
 
     RTW.fileBase = function (name, staffNo) {
@@ -75,7 +118,10 @@
         html.push('<div class="form-row"><span class="field-label">STAFF NO:</span><span class="static-value">' + RTW.escapeHtml(data.staffNo) + '</span></div>');
         html.push('<div class="form-row"><span class="field-label">NAME:</span><span class="static-value">' + RTW.escapeHtml(data.name) + '</span></div>');
         html.push('<div class="form-row"><span class="field-label">SHIFT:</span><span class="static-value">' + RTW.escapeHtml(data.shift) + '</span></div>');
-        html.push('<div class="form-row"><span class="field-label">DATE OF ABSENCE:</span><span class="static-value">' + RTW.escapeHtml(RTW.formatDate(data.absenceDate)) + '</span></div>');
+        var absence = RTW.absenceParts(data);
+        html.push('<div class="form-row"><span class="field-label">DATE OF ABSENCE - DATE 1 (START):</span><span class="static-value">' + RTW.escapeHtml(RTW.formatDate(absence.start)) + '</span></div>');
+        html.push('<div class="form-row"><span class="field-label">DATE OF ABSENCE - DATE 2 (END):</span><span class="static-value">' + RTW.escapeHtml(RTW.formatDate(absence.end)) + '</span></div>');
+        html.push('<div class="form-row"><span class="field-label">EQUIVALENT NUMBER OF DAYS:</span><span class="static-value">' + RTW.escapeHtml(absence.days || '') + '</span></div>');
 
         if (includeSupervisor) {
             html.push('<div class="choice-block"><div class="choice-title">STAFF NOTIFIED OF HIS/HER ABSENCE BEFORE THE START OF SHIFT</div><div class="static-options">' +

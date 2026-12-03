@@ -60,6 +60,13 @@ Apps Script backend.
    deploy again so the web app picks up the new code and scopes.
 7. Copy the Web App URL (it ends in `/exec`).
 
+After updating `Code.gs`, always create a **New version** in **Manage
+deployments**. The date-range columns (`Date of Absence End` and `Number of
+Days`) are added automatically to existing `Submissions` sheets the next time
+the script runs. Until the new backend version is deployed, the frontend packs
+the start date, end date, and day count into the existing **Date of Absence**
+cell, and the admin page still displays the full range correctly.
+
 The first submission or roster upload creates these sheets automatically:
 
 - `Submissions` - every submitted form.
@@ -89,8 +96,8 @@ Live links after deployment:
 
 - Staff form: `https://jpt028.github.io/return-to-work-form/`
 - Admin page: `https://jpt028.github.io/return-to-work-form/admin.html`
-- Latest staff form: `https://jpt028.github.io/return-to-work-form/?v=20261202b`
-- Latest admin page: `https://jpt028.github.io/return-to-work-form/admin.html?v=20261202b`
+- Latest staff form: `https://jpt028.github.io/return-to-work-form/?v=20261203a`
+- Latest admin page: `https://jpt028.github.io/return-to-work-form/admin.html?v=20261203a`
 
 Use the cache-busted links after an update. The admin page also shows its
 version number near the top.
@@ -130,11 +137,14 @@ version number near the top.
 
 Example personal link:
 
-`https://jpt028.github.io/return-to-work-form/index.html?sid=...&v=20261202b`
+`https://jpt028.github.io/return-to-work-form/index.html?sid=...&v=20261203a`
 
 ### 3. Staff complete the form
 
-- **Date** and **Date of Absence** use date pickers.
+- **Date** uses a date picker.
+- **Date of Absence** has **Date 1 (start)** and **Date 2 (end)** date pickers.
+  The **Equivalent number of days** is calculated automatically and includes
+  both the start and end dates.
 - **Staff No.**, **Name**, and **Shift** are filled from the roster. If a roster
   entry is missing a name or shift, the staff member can type it.
 - **Staff notified before the start of shift** is not shown to staff. It is
@@ -148,7 +158,7 @@ Example personal link:
   their supervisor about the other options.
 - **Name of clinic/hospital** is a typed text field.
 - **Staff explanation** grows as the staff member types.
-- The staff signature box accepts finger or mouse drawing.
+- The staff signature box is required and accepts finger or mouse drawing.
 - Staff never see the supervisor comments or supervisor signature fields.
 - If anything is missing, a large **NOT SUBMITTED** dialog explains exactly
   what is needed. Staff tap **Submit to Supervisor** once; duplicate taps are
@@ -156,11 +166,13 @@ Example personal link:
 
 ### 4. Review, sign, save, and print
 
-1. On the admin page, click **Load submissions** or **Refresh all**.
+1. On the admin page, click **Refresh submissions** or **Refresh all**. The
+   newest submission is always shown at the top.
 2. Click **Review / Sign** on a submission.
 3. Check the submitted details and the medical certificate link.
 4. Type **Comments (supervisor)**.
-5. Draw the supervisor signature with finger or mouse.
+5. Draw the supervisor signature with finger or mouse. The supervisor signature
+   is required before saving, printing, or creating a PDF.
 6. To remove a previously saved signature, click **Remove saved signature**
    before saving.
 7. Use:
@@ -170,9 +182,12 @@ Example personal link:
      file with the completed form.
    - **Save as PDF** - saves the review and downloads an A4 PDF.
    - **Print** - saves the review and opens the browser print dialog.
-8. If a staff member submitted more than once, click **Delete** on the duplicate
+8. In the submissions table, use **Print MC** below **View MC** to print the
+   medical certificate, or **Print RTW form** below **Review / Sign** to print
+   the completed form directly.
+9. If a staff member submitted more than once, click **Delete** on the duplicate
    row, or use **Delete duplicates**. Duplicates are detected by the same Staff
-   No., Date, and Date of Absence; the newest submission is kept.
+   No., Date, and absence date range; the newest submission is kept.
 
 ## File names
 

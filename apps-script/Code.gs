@@ -29,7 +29,8 @@ var SUBMISSION_HEADERS = [
   'Timestamp', 'Name', 'Staff No.', 'Shift', 'Date', 'Date of Absence',
   'Staff Notified', 'Medical Certificate', 'Clinic/Hospital', 'Explanation',
   'Staff Signature', 'MC File URL', 'MC File Name', 'Supervisor Comments',
-  'Supervisor Signature', 'ID', 'Reviewed At', 'Link ID'
+  'Supervisor Signature', 'ID', 'Reviewed At', 'Link ID',
+  'Date of Absence End', 'Number of Days'
 ];
 
 var ROSTER_HEADERS = [
@@ -59,7 +60,7 @@ function doGet(e) {
   } else if (action === 'check') {
     result = checkSubmission(params.id || '');
   } else if (action === 'settings') {
-    result = { ok: true, app: 'Return to Work Form', uploads: true };
+    result = { ok: true, app: 'Return to Work Form', uploads: true, dateRange: true };
   } else {
     result = { ok: true, message: 'Return to Work Form endpoint is active.' };
   }
@@ -124,6 +125,24 @@ function doPost(e) {
   }
 }
 
+function dateRangeDays(start, end) {
+  var startMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(start || '').trim());
+  var endMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(end || '').trim());
+  if (!startMatch || !endMatch) return 0;
+  var startTime = Date.UTC(
+    parseInt(startMatch[1], 10),
+    parseInt(startMatch[2], 10) - 1,
+    parseInt(startMatch[3], 10)
+  );
+  var endTime = Date.UTC(
+    parseInt(endMatch[1], 10),
+    parseInt(endMatch[2], 10) - 1,
+    parseInt(endMatch[3], 10)
+  );
+  if (endTime < startTime) return 0;
+  return Math.round((endTime - startTime) / 86400000) + 1;
+}
+
 function submitForm(payload, sheet) {
   var linkId = String(payload.linkId || '');
   if (!linkId) {
@@ -134,6 +153,17 @@ function submitForm(payload, sheet) {
   }
   if (!String(payload.date || '').trim() || !String(payload.absenceDate || '').trim()) {
     return output({ ok: false, error: 'Date and date of absence are required.' });
+  }
+  var absenceStart = String(payload.absenceDate || '').trim();
+  var absenceEnd = String(payload.absenceEnd || payload.absenceDate || '').trim();
+  var packedRange = /^(\d{4}-\d{2}-\d{2})\|(\d{4}-\d{2}-\d{2})\|(\d+)$/.exec(absenceStart);
+  if (packedRange) {
+    absenceStart = packedRange[1];
+    if (!payload.absenceEnd) absenceEnd = packedRange[2];
+  }
+  var absenceDays = dateRangeDays(absenceStart, absenceEnd);
+  if (!absenceDays) {
+    return output({ ok: false, error: 'Date 2 (end date) cannot be before date 1 (start date).' });
   }
 
   var mc;
@@ -150,7 +180,7 @@ function submitForm(payload, sheet) {
     payload.staffNo || '',
     payload.shift || '',
     payload.date || '',
-    payload.absenceDate || '',
+    absenceStart,
     payload.notified || '',
     payload.medical || '',
     payload.clinic || '',
@@ -162,7 +192,9 @@ function submitForm(payload, sheet) {
     '',
     id,
     '',
-    linkId
+    linkId,
+    absenceEnd,
+    absenceDays
   ]);
   return output({ ok: true, id: id, mcUrl: mc.url });
 }
@@ -386,7 +418,8 @@ function lookupStaff(id, staff) {
         staffNo: String(row[0]),
         name: String(row[1]),
         shift: String(row[2]),
-        id: String(row[3])
+        id: String(row[3]),
+        dateRange: true
       };
     }
   }

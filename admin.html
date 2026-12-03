@@ -14,7 +14,7 @@
 
 <div class="admin-wrap">
     <h1>Return to Work Form - Admin</h1>
-    <div class="version-line">Version 20261202b</div>
+    <div class="version-line">Version 20261203a</div>
     <div class="portal-nav">
         <a href="https://jpt028.github.io/">Staff Forms Portal</a>
         <button type="button" id="btn-logout">Log out</button>
@@ -70,6 +70,7 @@
     <div class="panel hidden" id="actions">
         <h2>Submissions</h2>
         <div class="actions">
+            <button type="button" id="btn-refresh-submissions">Refresh submissions</button>
             <button type="button" class="secondary" id="btn-refresh-all">Refresh all</button>
             <button type="button" class="secondary" id="btn-load-rows">Load submissions</button>
             <button type="button" class="secondary" id="btn-export-csv">Export CSV</button>
@@ -90,7 +91,7 @@
                         <th>Staff No.</th>
                         <th>Shift</th>
                         <th>Date</th>
-                        <th>Date of absence</th>
+                        <th>Absence dates / days</th>
                         <th>Notified</th>
                         <th>Medical certificate</th>
                         <th>Clinic / hospital</th>
@@ -112,7 +113,7 @@
         <div class="review-label">Comments (supervisor)</div>
         <textarea id="review-comments" placeholder="Type your comments here..."></textarea>
 
-        <div class="review-label">Supervisor signature</div>
+        <div class="review-label">Supervisor signature <span class="required-inline">REQUIRED</span></div>
         <div id="existing-supervisor-wrap" class="hidden">
             <img id="existing-supervisor-image" class="review-img" alt="Saved supervisor signature">
         </div>
@@ -138,6 +139,15 @@
         <h2>Review saved</h2>
         <p>The supervisor comments and signature were saved.</p>
         <button type="button" id="btn-review-saved-ok">OK</button>
+    </div>
+</div>
+
+<div class="overlay hidden" id="reviewErrorOverlay">
+    <div class="dialog">
+        <div class="dialog-banner danger">SIGNATURE REQUIRED</div>
+        <h2>Supervisor signature is required</h2>
+        <p id="reviewErrorMessage">Please sign in the supervisor signature box before saving or printing this form.</p>
+        <button type="button" id="btn-review-error-ok">OK</button>
     </div>
 </div>
 
@@ -174,8 +184,8 @@
     </div>
 </div>
 
-<script src="config.js?v=20261202b"></script>
-<script src="form-common.js?v=20261202b"></script>
+<script src="config.js?v=20261203a"></script>
+<script src="form-common.js?v=20261203a"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -247,16 +257,26 @@ function postPayload(payload, onDone) {
         onDone(false);
         return;
     }
+    var body = JSON.stringify(payload);
+    function finishFromText(status, text) {
+        var data = null;
+        try {
+            data = JSON.parse(text || '');
+        } catch (err) {
+            data = null;
+        }
+        onDone(status === 200 && !!data && data.ok !== false);
+    }
     function xhrFallback() {
         try {
             var xhr = new XMLHttpRequest();
             xhr.open('POST', RTW_CONFIG.appsScriptUrl, true);
             xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
             xhr.onreadystatechange = function () {
-                if (xhr.readyState === 4) onDone(xhr.status === 200);
+                if (xhr.readyState === 4) finishFromText(xhr.status, xhr.responseText);
             };
             xhr.onerror = function () { onDone(false); };
-            xhr.send(JSON.stringify(payload));
+            xhr.send(body);
         } catch (err) {
             onDone(false);
         }
@@ -264,11 +284,13 @@ function postPayload(payload, onDone) {
     if (window.fetch) {
         fetch(RTW_CONFIG.appsScriptUrl, {
             method: 'POST',
-            mode: 'no-cors',
+            mode: 'cors',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payload)
-        }).then(function () {
-            onDone(true);
+            body: body
+        }).then(function (response) {
+            return response.text().then(function (text) {
+                finishFromText(response.status, text);
+            });
         }).catch(xhrFallback);
     } else {
         xhrFallback();
@@ -289,11 +311,26 @@ function setTableStatus(text) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261202b';
+    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261203a';
 }
 
 function displayDate(value) {
     return RTW.formatDate(value) || '';
+}
+
+function absenceCell(row) {
+    var absence = RTW.absenceParts({
+        absenceDate: row[5],
+        absenceEnd: row[18],
+        absenceDays: row[19]
+    });
+    var start = displayDate(absence.start);
+    var end = displayDate(absence.end);
+    var text = start;
+    if (end && end !== start) text += ' to ' + end;
+    var html = RTW.escapeHtml(text);
+    if (absence.days > 0) html += '<br>(' + absence.days + ' day' + (absence.days === 1 ? '' : 's') + ')';
+    return html;
 }
 
 function yesLabel(value) {
@@ -327,9 +364,15 @@ function rosterMatches(row, query) {
 
 function submissionMatches(row, query) {
     if (!query) return true;
+    var absence = RTW.absenceParts({
+        absenceDate: row[5],
+        absenceEnd: row[18],
+        absenceDays: row[19]
+    });
     var values = [row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7],
-        row[8], row[9], row[13], reviewedValue(row),
-        RTW.formatDate(row[4]), RTW.formatDate(row[5])];
+        row[8], row[9], row[13], reviewedValue(row), row[18], row[19],
+        RTW.formatDate(row[4]), RTW.formatDate(absence.start),
+        RTW.formatDate(absence.end), absence.days];
     for (var i = 0; i < values.length; i++) {
         if (searchText(values[i]).indexOf(query) > -1) return true;
     }
@@ -349,14 +392,20 @@ function renderRows() {
             '<td>' + RTW.escapeHtml(row[2]) + '</td>' +
             '<td>' + RTW.escapeHtml(row[3]) + '</td>' +
             '<td>' + RTW.escapeHtml(displayDate(row[4])) + '</td>' +
-            '<td>' + RTW.escapeHtml(displayDate(row[5])) + '</td>' +
+            '<td>' + absenceCell(row) + '</td>' +
             '<td>' + RTW.escapeHtml(yesLabel(row[6])) + '</td>' +
             '<td>' + RTW.escapeHtml(row[7]) +
-            (String(row[11] || '') ? '<br><a href="' + RTW.escapeHtml(row[11]) + '" target="_blank" rel="noopener">View MC</a>' : '') + '</td>' +
+            (String(row[11] || '')
+                ? '<br><a href="' + RTW.escapeHtml(row[11]) + '" target="_blank" rel="noopener">View MC</a>' +
+                  '<br><button type="button" class="btn-print-mc" data-index="' + index + '">Print MC</button>'
+                : '') + '</td>' +
             '<td>' + RTW.escapeHtml(row[8]) + '</td>' +
             '<td>' + signatureCell(row[10]) + '</td>' +
             '<td>' + RTW.escapeHtml(reviewedValue(row)) + '</td>' +
-            '<td><button type="button" class="btn-review" data-index="' + index + '">Review / Sign</button></td>' +
+            '<td>' +
+            '<button type="button" class="btn-review" data-index="' + index + '">Review / Sign</button>' +
+            '<br><button type="button" class="btn-print-form" data-index="' + index + '">Print RTW form</button>' +
+            '</td>' +
             '<td><button type="button" class="btn-delete" data-index="' + index + '">Delete</button></td>' +
             '</tr>';
     });
@@ -396,12 +445,12 @@ function handleRows(data) {
         setStatus(data.error || 'Access denied.');
         return;
     }
-    allRows = data.rows || [];
+    allRows = sortNewestFirst(data.rows || []);
     adminPassword = byId('password').value || adminPassword;
     storeSharedPassword(adminPassword);
     renderRows();
     setStatus('');
-    setTableStatus('');
+    setTableStatus('Submissions refreshed. Newest submissions are shown first.');
     byId('loginBox').classList.add('hidden');
     byId('rosterPanel').classList.remove('hidden');
     byId('actions').classList.remove('hidden');
@@ -442,7 +491,8 @@ function loadRoster() {
 function refreshAll() {
     setStatus('Refreshing...');
     loadRows();
-    setTableStatus('Refreshed.');
+    loadRoster();
+    setTableStatus('Refreshing submissions and roster...');
 }
 
 function normalizeHeader(value) {
@@ -618,16 +668,27 @@ function openReview(index) {
     currentReviewIndex = index;
     clearedSupervisor = false;
     var row = allRows[index];
+    var absence = RTW.absenceParts({
+        absenceDate: row[5],
+        absenceEnd: row[18],
+        absenceDays: row[19]
+    });
     var html = '';
     var fields = [
         ['Name', 1], ['Staff No.', 2], ['Shift', 3], ['Date', 4],
-        ['Date of absence', 5], ['Staff notified before shift', 6],
+        ['Date of absence - date 1 (start)', 5],
+        ['Date of absence - date 2 (end)', 18],
+        ['Equivalent number of days', 19],
+        ['Staff notified before shift', 6],
         ['Medical certificate provided', 7], ['Clinic / hospital', 8],
         ['Staff explanation', 9]
     ];
     fields.forEach(function (field) {
         var value = row[field[1]];
-        if (field[1] === 4 || field[1] === 5) value = displayDate(value);
+        if (field[1] === 4) value = displayDate(value);
+        if (field[1] === 5) value = displayDate(absence.start);
+        if (field[1] === 18) value = displayDate(absence.end);
+        if (field[1] === 19) value = absence.days;
         if (field[1] === 6 && !String(value || '').trim()) value = 'Not recorded';
         html += '<div class="review-label">' + RTW.escapeHtml(field[0]) + '</div>' +
             '<div class="review-value">' + RTW.escapeHtml(value) + '</div>';
@@ -693,6 +754,25 @@ function currentReviewSignature() {
     return String(allRows[currentReviewIndex][14] || '');
 }
 
+function hasSignature(value) {
+    return String(value || '').indexOf('data:image') === 0;
+}
+
+function showReviewError(message, target) {
+    byId('reviewErrorMessage').textContent = message;
+    byId('reviewErrorOverlay').classList.remove('hidden');
+    if (target) {
+        var element = byId(target);
+        if (element && element.scrollIntoView) {
+            try {
+                element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } catch (err) {
+                element.scrollIntoView();
+            }
+        }
+    }
+}
+
 function saveReview(afterSaved) {
     if (currentReviewIndex < 0) {
         setTableStatus('Select a submission first.');
@@ -703,16 +783,21 @@ function saveReview(afterSaved) {
         setTableStatus('This submission has no ID. Reload the submissions and try again.');
         return;
     }
+    var signature = currentReviewSignature();
+    if (!hasSignature(signature)) {
+        showReviewError('Please sign in the supervisor signature box before saving this review.', 'review-supervisor-signature');
+        return;
+    }
     var comments = byId('review-comments').value;
-    var signature = supervisorPad && supervisorPad.hasInk() ? compactSignature(byId('review-supervisor-signature')) : '';
     var saveButton = byId('btn-save-review');
     var pdfButton = byId('btn-save-review-pdf');
     var payload = {
         action: 'update',
+        password: adminPassword,
         id: row[15],
         comments: comments,
         supervisorSignature: signature,
-        clearSupervisorSignature: clearedSupervisor
+        clearSupervisorSignature: false
     };
     saveButton.disabled = true;
     pdfButton.disabled = true;
@@ -723,15 +808,12 @@ function saveReview(afterSaved) {
         setTableStatus(ok ? 'Review saved.' : 'Could not save the review.');
         if (!ok) return;
         row[13] = comments;
-        if (signature) row[14] = signature;
-        else if (clearedSupervisor) row[14] = '';
+        row[14] = signature;
         row[16] = new Date().toISOString();
         if (supervisorPad) supervisorPad.clearPad();
         clearedSupervisor = false;
-        if (String(row[14] || '').indexOf('data:image') === 0) {
-            byId('existing-supervisor-image').src = row[14];
-            byId('existing-supervisor-wrap').classList.remove('hidden');
-        }
+        byId('existing-supervisor-image').src = row[14];
+        byId('existing-supervisor-wrap').classList.remove('hidden');
         renderRows();
         byId('reviewSavedOverlay').classList.remove('hidden');
         if (afterSaved) afterSaved();
@@ -743,14 +825,20 @@ function reviewFileBase(row) {
     return RTW.fileBase(row[1], row[2]);
 }
 
-function reviewData() {
-    var row = allRows[currentReviewIndex];
+function formDataFromRow(row) {
+    var absence = RTW.absenceParts({
+        absenceDate: row[5],
+        absenceEnd: row[18],
+        absenceDays: row[19]
+    });
     return {
         date: row[4],
         staffNo: row[2],
         name: row[1],
         shift: row[3],
-        absenceDate: row[5],
+        absenceDate: absence.start,
+        absenceEnd: absence.end,
+        absenceDays: absence.days,
         notified: row[6],
         medical: row[7],
         clinic: row[8],
@@ -758,9 +846,17 @@ function reviewData() {
         staffSignature: row[10],
         mcName: row[12],
         mcUrl: row[11],
-        supervisorComments: byId('review-comments').value,
-        supervisorSignature: currentReviewSignature()
+        supervisorComments: row[13],
+        supervisorSignature: row[14]
     };
+}
+
+function reviewData() {
+    var row = allRows[currentReviewIndex];
+    var data = formDataFromRow(row);
+    data.supervisorComments = byId('review-comments').value;
+    data.supervisorSignature = currentReviewSignature();
+    return data;
 }
 
 function populatePdfSheet() {
@@ -824,6 +920,106 @@ function printReview() {
     });
 }
 
+function printSubmission(index) {
+    var row = allRows[index];
+    if (!row) return;
+    if (!hasSignature(row[14])) {
+        openReview(index);
+        showReviewError('Please sign as supervisor before printing this Return to Work form.', 'review-supervisor-signature');
+        return;
+    }
+    var data = formDataFromRow(row);
+    setTableStatus('Preparing Return to Work form for printing...');
+    RTW.ensureAssets(function () {
+        var sheet = byId('pdfSheet');
+        sheet.innerHTML = RTW.buildStaticForm(data, true);
+        RTW.fitStaticText(sheet);
+        RTW.printHtml(sheet.innerHTML, 'Return to Work Form - ' + (data.name || data.staffNo || 'Staff'));
+        setTableStatus('Return to Work form ready to print.');
+    });
+}
+
+function driveFileId(url) {
+    var text = String(url || '');
+    var match = /\/d\/([^/?#]+)/.exec(text);
+    if (match) return match[1];
+    match = /[?&]id=([^&]+)/.exec(text);
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+function printMedicalCertificate(index) {
+    var row = allRows[index];
+    if (!row) return;
+    var mcUrl = String(row[11] || '');
+    if (!mcUrl) {
+        setTableStatus('No medical certificate is attached to this submission.');
+        return;
+    }
+    var mcName = String(row[12] || 'Medical certificate');
+    var fileId = driveFileId(mcUrl);
+    var printWindow = window.open('', '_blank');
+    if (!printWindow) {
+        setTableStatus('Allow pop-ups to print the medical certificate.');
+        return;
+    }
+    printWindow.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' +
+        RTW.escapeHtml(mcName) + '</title></head><body style="font-family:Arial,sans-serif;padding:20px">' +
+        'Preparing the medical certificate for printing...</body></html>');
+    printWindow.document.close();
+    if (!fileId || !window.fetch) {
+        printWindow.location.href = mcUrl;
+        setTableStatus('Opened the medical certificate. Use the print option in the opened file.');
+        return;
+    }
+    setTableStatus('Preparing medical certificate for printing...');
+    fetch('https://lh3.googleusercontent.com/d/' + encodeURIComponent(fileId)).then(function (response) {
+        if (!response.ok) throw new Error('Could not download the file.');
+        return response.blob();
+    }).then(function (blob) {
+        var objectUrl = URL.createObjectURL(blob);
+        var isPdf = String(blob.type || '').toLowerCase().indexOf('pdf') > -1 || /\.pdf$/i.test(mcName);
+        if (isPdf) {
+            printWindow.location.href = objectUrl;
+            setTimeout(function () {
+                try {
+                    printWindow.focus();
+                    printWindow.print();
+                } catch (err) {}
+                setTableStatus('Medical certificate opened for printing.');
+            }, 1500);
+        } else {
+            var doc = printWindow.document;
+            doc.open();
+            doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' +
+                RTW.escapeHtml(mcName) + '</title><style>@page{size:auto;margin:8mm}' +
+                'html,body{margin:0;padding:0;background:#fff}body{text-align:center}' +
+                'img{display:block;max-width:100%;max-height:100vh;margin:0 auto}</style></head><body></body></html>');
+            doc.close();
+            var image = doc.createElement('img');
+            image.alt = 'Medical certificate';
+            image.onload = function () {
+                setTimeout(function () {
+                    try {
+                        printWindow.focus();
+                        printWindow.print();
+                    } catch (err) {}
+                }, 200);
+                setTableStatus('Medical certificate ready to print.');
+            };
+            image.onerror = function () {
+                printWindow.location.href = mcUrl;
+                setTableStatus('Opened the medical certificate. Use the print option in the opened file.');
+            };
+            doc.body.appendChild(image);
+            image.src = objectUrl;
+        }
+        setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 60000);
+    }).catch(function () {
+        printWindow.location.href = mcUrl;
+        setTableStatus('Opened the medical certificate. Use the print option in the opened file.');
+    });
+}
+
 function deleteRosterStaff(index) {
     var row = allRoster[index];
     if (!row) return;
@@ -868,6 +1064,12 @@ function rowTimestamp(row) {
     return isNaN(time) ? 0 : time;
 }
 
+function sortNewestFirst(rows) {
+    return rows.slice().sort(function (a, b) {
+        return rowTimestamp(b) - rowTimestamp(a);
+    });
+}
+
 function deleteDuplicates() {
     if (allRows.length < 2) {
         setTableStatus('There are not enough submissions to check for duplicates.');
@@ -875,7 +1077,7 @@ function deleteDuplicates() {
     }
     var groups = {};
     allRows.forEach(function (row, index) {
-        var key = [row[2], row[4], row[5]].join('|');
+        var key = [row[2], row[4], row[5], row[18] || row[5]].join('|');
         if (!groups[key]) groups[key] = [];
         groups[key].push({ index: index, time: rowTimestamp(row) });
     });
@@ -925,10 +1127,15 @@ function exportCsv() {
     var headers = ['Timestamp', 'Name', 'Staff No.', 'Shift', 'Date', 'Date of Absence',
         'Staff Notified', 'Medical Certificate', 'Clinic/Hospital', 'Explanation',
         'Staff Signature', 'MC File URL', 'MC File Name', 'Supervisor Comments',
-        'Supervisor Signature', 'ID', 'Reviewed At', 'Link ID'];
+        'Supervisor Signature', 'ID', 'Reviewed At', 'Link ID',
+        'Date of Absence End', 'Number of Days'];
     var lines = [headers.map(csvCell).join(',')];
     allRows.forEach(function (row) {
-        lines.push(row.map(csvCell).join(','));
+        var values = [];
+        for (var i = 0; i < headers.length; i++) {
+            values.push(row[i] == null ? '' : row[i]);
+        }
+        lines.push(values.map(csvCell).join(','));
     });
     var blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     var url = URL.createObjectURL(blob);
@@ -950,6 +1157,7 @@ byId('btn-upload-roster').addEventListener('click', uploadRoster);
 byId('btn-reload-roster').addEventListener('click', loadRoster);
 byId('btn-refresh-roster').addEventListener('click', loadRoster);
 byId('btn-create-links').addEventListener('click', createLinks);
+byId('btn-refresh-submissions').addEventListener('click', loadRows);
 byId('btn-refresh-all').addEventListener('click', refreshAll);
 byId('btn-load-rows').addEventListener('click', loadRows);
 byId('btn-export-csv').addEventListener('click', exportCsv);
@@ -975,11 +1183,24 @@ byId('review-comments').addEventListener('input', autoGrowComments);
 byId('btn-review-saved-ok').addEventListener('click', function () {
     byId('reviewSavedOverlay').classList.add('hidden');
 });
+byId('btn-review-error-ok').addEventListener('click', function () {
+    byId('reviewErrorOverlay').classList.add('hidden');
+});
 
 byId('rows').addEventListener('click', function (event) {
     var reviewButton = findButton(event.target, 'btn-review', this);
     if (reviewButton) {
         openReview(parseInt(reviewButton.getAttribute('data-index'), 10));
+        return;
+    }
+    var printMcButton = findButton(event.target, 'btn-print-mc', this);
+    if (printMcButton) {
+        printMedicalCertificate(parseInt(printMcButton.getAttribute('data-index'), 10));
+        return;
+    }
+    var printFormButton = findButton(event.target, 'btn-print-form', this);
+    if (printFormButton) {
+        printSubmission(parseInt(printFormButton.getAttribute('data-index'), 10));
         return;
     }
     var deleteButton = findButton(event.target, 'btn-delete', this);

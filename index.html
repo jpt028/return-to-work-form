@@ -38,8 +38,16 @@
         <input type="text" id="f-shift" autocomplete="off">
     </div>
     <div class="form-row">
-        <label for="f-absence-date">DATE OF ABSENCE:</label>
+        <label for="f-absence-date">DATE OF ABSENCE - DATE 1 (START):</label>
         <input type="date" id="f-absence-date">
+    </div>
+    <div class="form-row">
+        <label for="f-absence-end">DATE OF ABSENCE - DATE 2 (END):</label>
+        <input type="date" id="f-absence-end">
+    </div>
+    <div class="form-row">
+        <label for="f-absence-days">EQUIVALENT NUMBER OF DAYS:</label>
+        <input type="text" id="f-absence-days" readonly>
     </div>
 
     <div class="choice-block">
@@ -91,7 +99,7 @@
     <div class="sig-block">
         <canvas id="staff-signature" class="sig-canvas"></canvas>
         <div class="sig-caption">
-            <span>SIGNATURE (STAFF):</span>
+            <span>SIGNATURE (STAFF): <span class="required-inline">REQUIRED</span></span>
             <button type="button" class="clear-btn" id="btn-clear-staff-signature">Clear signature</button>
         </div>
     </div>
@@ -126,13 +134,14 @@
 
 <div id="pdfSheet" class="paper output-mode"></div>
 
-<script src="config.js?v=20261202b"></script>
-<script src="form-common.js?v=20261202b"></script>
+<script src="config.js?v=20261203a"></script>
+<script src="form-common.js?v=20261203a"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
 <script>
 var staffLinkId = getQueryParam('sid');
 var staffLinkValid = !staffLinkId;
+var dateRangeSupported = false;
 var staffSignaturePad = null;
 var mcFileData = '';
 var mcFileDataUrl = '';
@@ -153,6 +162,17 @@ function byId(id) {
 function valueOf(id) {
     var field = byId(id);
     return field ? String(field.value || '').trim() : '';
+}
+
+function updateAbsenceDays() {
+    var start = valueOf('f-absence-date');
+    var end = valueOf('f-absence-end');
+    if (start && !end) {
+        end = start;
+        byId('f-absence-end').value = start;
+    }
+    var days = RTW.dateRangeDays(start, end);
+    byId('f-absence-days').value = days > 0 ? String(days) : '';
 }
 
 function selectedRadio(name) {
@@ -258,6 +278,7 @@ function lookupStaff() {
             return;
         }
         staffLinkValid = true;
+        dateRangeSupported = !!data.dateRange;
         byId('f-staff-no').value = data.staffNo || '';
         byId('f-name').value = data.name || '';
         byId('f-shift').value = data.shift || '';
@@ -421,6 +442,8 @@ function currentData() {
         name: valueOf('f-name'),
         shift: valueOf('f-shift'),
         absenceDate: valueOf('f-absence-date'),
+        absenceEnd: valueOf('f-absence-end'),
+        absenceDays: valueOf('f-absence-days'),
         notified: '',
         medical: selectedRadio('medical'),
         clinic: valueOf('f-clinic'),
@@ -439,7 +462,16 @@ function populatePdfSheet() {
     return data;
 }
 
+function requireStaffSignature() {
+    if (staffSignaturePad && staffSignaturePad.hasInk()) return true;
+    setMessage('Please sign in the Staff Signature box before saving or printing.');
+    byId('message').classList.add('error');
+    showFormError('Please sign in the Staff Signature box before saving or printing this form.', 'staff-signature', 'Signature required');
+    return false;
+}
+
 function saveFilledForm() {
+    if (!requireStaffSignature()) return;
     RTW.ensureAssets(function () {
         var data = populatePdfSheet();
         var title = 'Return to Work Form - ' + (data.name || data.staffNo || 'Staff');
@@ -450,6 +482,7 @@ function saveFilledForm() {
 }
 
 function saveAsPdf() {
+    if (!requireStaffSignature()) return;
     setMessage('Preparing PDF...');
     RTW.ensureAssets(function () {
         var data = populatePdfSheet();
@@ -465,6 +498,7 @@ function saveAsPdf() {
 }
 
 function printForm() {
+    if (!requireStaffSignature()) return;
     RTW.ensureAssets(function () {
         var data = populatePdfSheet();
         RTW.printHtml(byId('pdfSheet').innerHTML, 'Return to Work Form - ' + (data.name || data.staffNo || 'Staff'));
@@ -484,7 +518,13 @@ function validateForm() {
     if (!valueOf('f-staff-no')) return failValidation('Please enter your staff number.', 'f-staff-no');
     if (!valueOf('f-name')) return failValidation('Please enter your name.', 'f-name');
     if (!valueOf('f-shift')) return failValidation('Please enter your shift.', 'f-shift');
-    if (!valueOf('f-absence-date')) return failValidation('Please select the date of absence.', 'f-absence-date');
+    if (!valueOf('f-absence-date')) return failValidation('Please select date 1 (start date) of your absence.', 'f-absence-date');
+    if (!valueOf('f-absence-end')) return failValidation('Please select date 2 (end date) of your absence.', 'f-absence-end');
+    if (valueOf('f-absence-end') < valueOf('f-absence-date')) {
+        return failValidation('Date 2 (end date) cannot be before date 1 (start date).', 'f-absence-end');
+    }
+    updateAbsenceDays();
+    if (!valueOf('f-absence-days')) return failValidation('Please check the absence dates. The number of days could not be calculated.', 'f-absence-end');
     if (!selectedRadio('medical')) return failValidation('Please select whether a medical certificate was provided.', 'medical');
     var medical = selectedRadio('medical');
     if (medical !== 'No' && !mcFileData) {
@@ -533,6 +573,9 @@ function submitForm() {
     setMessage('Submitting your form...');
     setSubmitStatus('Submitting your form. Please wait...', 'info');
     var data = currentData();
+    var absenceValue = dateRangeSupported
+        ? data.absenceDate
+        : [data.absenceDate, data.absenceEnd, data.absenceDays].join('|');
     var clientId = 'rtw-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
     postPayload({
         action: 'submit',
@@ -542,7 +585,9 @@ function submitForm() {
         staffNo: data.staffNo,
         shift: data.shift,
         date: data.date,
-        absenceDate: data.absenceDate,
+        absenceDate: absenceValue,
+        absenceEnd: data.absenceEnd,
+        absenceDays: data.absenceDays,
         notified: data.notified,
         medical: data.medical,
         clinic: data.clinic,
@@ -604,6 +649,11 @@ function verifySubmission(clientId, attempt) {
 }
 
 byId('f-date').value = RTW.todayValue();
+byId('f-absence-date').addEventListener('change', updateAbsenceDays);
+byId('f-absence-date').addEventListener('input', updateAbsenceDays);
+byId('f-absence-end').addEventListener('change', updateAbsenceDays);
+byId('f-absence-end').addEventListener('input', updateAbsenceDays);
+updateAbsenceDays();
 staffSignaturePad = RTW.setupSignaturePad('staff-signature');
 
 Array.prototype.forEach.call(document.querySelectorAll('textarea.field'), function (field) {
