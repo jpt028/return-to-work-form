@@ -22,6 +22,8 @@ var SHEET_NAME = 'Submissions';
 var ROSTER_SHEET = 'Roster';
 var SETTINGS_SHEET = 'Settings';
 var ADMIN_PASSWORD = 'CHANGE_THIS_PASSWORD';
+var ADMIN_PASSWORD_PLACEHOLDER = 'CHANGE_THIS_PASSWORD';
+var ADMIN_PASSWORD_PROPERTY = 'ADMIN_PASSWORD';
 var UPLOAD_FOLDER_NAME = 'Return to Work Medical Certificates';
 var MAX_UPLOAD_BASE64 = 12 * 1024 * 1024;
 
@@ -45,13 +47,13 @@ function doGet(e) {
 
   if (action === 'list') {
     if (!isAdmin(params.password)) {
-      result = { ok: false, error: 'Incorrect password.' };
+      result = { ok: false, error: adminError() };
     } else {
       result = { ok: true, rows: readRows() };
     }
   } else if (action === 'roster') {
     if (!isAdmin(params.password)) {
-      result = { ok: false, error: 'Incorrect password.' };
+      result = { ok: false, error: adminError() };
     } else {
       result = { ok: true, rows: readRoster() };
     }
@@ -60,7 +62,7 @@ function doGet(e) {
   } else if (action === 'check') {
     result = checkSubmission(params.id || '');
   } else if (action === 'settings') {
-    result = { ok: true, app: 'Return to Work Form', uploads: true, dateRange: true };
+    result = { ok: true, app: 'Return to Work Form', uploads: true, dateRange: true, passwordConfigured: adminPasswordConfigured() };
   } else {
     result = { ok: true, message: 'Return to Work Form endpoint is active.' };
   }
@@ -73,19 +75,19 @@ function doPost(e) {
     var payload = JSON.parse(e.postData.contents);
 
     if (payload.action === 'uploadRoster') {
-      if (!isAdmin(payload.password)) return output({ ok: false, error: 'Incorrect password.' });
+      if (!isAdmin(payload.password)) return output({ ok: false, error: adminError() });
       return uploadRoster(payload.rows || []);
     }
 
     if (payload.action === 'addStaff') {
-      if (!isAdmin(payload.password)) return output({ ok: false, error: 'Incorrect password.' });
+      if (!isAdmin(payload.password)) return output({ ok: false, error: adminError() });
       return addStaff(payload.staff || []);
     }
 
     var sheet = ensureSheet();
 
     if (payload.action === 'delete') {
-      if (!isAdmin(payload.password)) return output({ ok: false, error: 'Incorrect password.' });
+      if (!isAdmin(payload.password)) return output({ ok: false, error: adminError() });
       var lastRow = sheet.getLastRow();
       for (var d = lastRow; d >= 2; d--) {
         if (String(sheet.getRange(d, 16).getValue()) === String(payload.id || '')) {
@@ -97,7 +99,7 @@ function doPost(e) {
     }
 
     if (payload.action === 'update') {
-      if (!isAdmin(payload.password)) return output({ ok: false, error: 'Incorrect password.' });
+      if (!isAdmin(payload.password)) return output({ ok: false, error: adminError() });
       var notifiedValue = payload.notified === undefined ? '' : String(payload.notified || '').trim();
       if (payload.notified !== undefined && notifiedValue !== 'Yes' && notifiedValue !== 'No') {
         return output({ ok: false, error: 'Please select whether the staff notified of the absence before the start of shift.' });
@@ -264,8 +266,30 @@ function getUploadFolder() {
   return folder;
 }
 
+function adminPassword() {
+  var stored = '';
+  try {
+    stored = PropertiesService.getScriptProperties().getProperty(ADMIN_PASSWORD_PROPERTY) || '';
+  } catch (err) {
+    stored = '';
+  }
+  return stored || ADMIN_PASSWORD;
+}
+
+function adminPasswordConfigured() {
+  return adminPassword() !== ADMIN_PASSWORD_PLACEHOLDER;
+}
+
+function adminError() {
+  if (!adminPasswordConfigured()) {
+    return 'Admin password is not configured. Set the script property ADMIN_PASSWORD, then deploy a new version.';
+  }
+  return 'Incorrect password.';
+}
+
 function isAdmin(password) {
-  return String(password || '') === ADMIN_PASSWORD;
+  if (!adminPasswordConfigured()) return false;
+  return String(password || '') === adminPassword();
 }
 
 function ensureSheet() {

@@ -24,6 +24,14 @@ For this to work, set the **same** `ADMIN_PASSWORD` in both Apps Script projects
 convenience layer only; each admin page still authenticates with its own Google
 Apps Script backend.
 
+Set the password as a **Script Property**, not in the code: in the Apps Script
+editor open **Project Settings > Script properties > Add script property**, name
+it `ADMIN_PASSWORD`, and give it your password. The script reads that property
+first and only falls back to the `ADMIN_PASSWORD` line in the code, so pasting a
+new copy of `Code.gs` never resets your password. If neither is set (the code
+still says `CHANGE_THIS_PASSWORD`), the script refuses every admin request
+instead of accepting the placeholder.
+
 ## Files
 
 - `index.html` - the fillable form staff open with their personal link.
@@ -47,7 +55,10 @@ Apps Script backend.
 1. Create a blank Google Sheet.
 2. In the Sheet, open **Extensions > Apps Script**.
 3. Replace the default code with `apps-script/Code.gs`.
-4. Change `ADMIN_PASSWORD` to a password you will remember.
+4. Set the admin password: open **Project Settings > Script properties** and add
+   `ADMIN_PASSWORD` with your password as the value. Do this instead of editing
+   the code, because pasting a new `Code.gs` overwrites the constant. Both the
+   Return to Work and Explanation Letter projects must use the same password.
 5. Click **Deploy > New deployment**.
    - Type: **Web app**
    - Execute as: **Me**
@@ -61,8 +72,11 @@ Apps Script backend.
 7. Copy the Web App URL (it ends in `/exec`).
 
 After updating `Code.gs`, always create a **New version** in **Manage
-deployments**. The date-range columns (`Date of Absence End` and `Number of
-Days`) are added automatically to existing `Submissions` sheets the next time
+deployments**. The `ADMIN_PASSWORD` script property survives code changes; if the
+admin page reports that the password is not configured, set it again in
+**Project Settings > Script properties**. The date-range columns (`Date of
+Absence End` and `Number of Days`) are added automatically to existing `Submissions`
+sheets the next time
 the script runs. Until the new backend version is deployed, the frontend packs
 the start date, end date, and day count into the existing **Date of Absence**
 cell, and the admin page still displays the full range correctly.
