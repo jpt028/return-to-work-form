@@ -377,11 +377,18 @@ function readRows() {
   var sheet = ss.getSheetByName(SHEET_NAME);
   if (!sheet || sheet.getLastRow() < 2) return [];
   var range = sheet.getRange(2, 1, sheet.getLastRow() - 1, SUBMISSION_HEADERS.length);
+  var dateOnlyColumns = { 5: true, 6: true, 19: true };
   return range.getValues().filter(function (row) {
     return String(row[15] || '').trim() !== '';
   }).map(function (row) {
-    return row.map(function (cell) {
-      return cell instanceof Date ? cell.toISOString() : cell;
+    return row.map(function (cell, index) {
+      if (cell instanceof Date) {
+        if (dateOnlyColumns[index + 1]) {
+          return Utilities.formatDate(cell, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+        }
+        return cell.toISOString();
+      }
+      return cell;
     });
   });
 }
