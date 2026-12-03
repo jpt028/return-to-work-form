@@ -144,7 +144,9 @@ Example personal link:
 - **Date** uses a date picker.
 - **Date of Absence** has **Date 1 (start)** and **Date 2 (end)** date pickers.
   The **Equivalent number of days** is calculated automatically and includes
-  both the start and end dates.
+  both the start and end dates. Dates are displayed as `dd mmm yy`
+  (for example, `01 Dec 26`) on the saved form, printed form, PDF, and admin
+  review.
 - **Staff No.**, **Name**, and **Shift** are filled from the roster. If a roster
   entry is missing a name or shift, the staff member can type it.
 - **Staff notified before the start of shift** is not shown to staff. It is

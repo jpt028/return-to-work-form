@@ -24,7 +24,7 @@
         if (!match) return text;
         var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         var month = months[parseInt(match[2], 10) - 1] || match[2];
-        return match[3] + ' ' + month + ' ' + match[1];
+        return match[3] + ' ' + month + ' ' + match[1].slice(-2);
     };
 
     RTW.todayValue = function () {
