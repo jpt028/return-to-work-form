@@ -12,15 +12,32 @@
             .replace(/'/g, '&#39;');
     };
 
+    RTW.normalizeDate = function (value) {
+        var text = String(value || '').trim();
+        if (!text) return '';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+        if (/^\d{4}-\d{2}-\d{2}T/.test(text)) {
+            var date = new Date(text);
+            if (!isNaN(date.getTime())) {
+                var month = String(date.getMonth() + 1);
+                var day = String(date.getDate());
+                if (month.length < 2) month = '0' + month;
+                if (day.length < 2) day = '0' + day;
+                return date.getFullYear() + '-' + month + '-' + day;
+            }
+        }
+        return text;
+    };
+
     RTW.dateOnly = function (value) {
-        var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || '').trim());
+        var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(RTW.normalizeDate(value));
         return match ? match[1] + '-' + match[2] + '-' + match[3] : '';
     };
 
     RTW.formatDate = function (value) {
         var text = String(value || '').trim();
         if (!text) return '';
-        var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+        var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(RTW.normalizeDate(text));
         if (!match) return text;
         var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         var month = months[parseInt(match[2], 10) - 1] || match[2];
@@ -37,8 +54,8 @@
     };
 
     RTW.dateRangeDays = function (start, end) {
-        var startMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(start || '').trim());
-        var endMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(end || '').trim());
+        var startMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(RTW.normalizeDate(start));
+        var endMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(RTW.normalizeDate(end));
         if (!startMatch || !endMatch) return 0;
         var startTime = Date.UTC(
             parseInt(startMatch[1], 10),
@@ -64,7 +81,10 @@
             start = packed[1];
             if (!end) end = packed[2];
             if (!(days > 0)) days = parseInt(packed[3], 10);
+        } else {
+            start = RTW.normalizeDate(start);
         }
+        end = RTW.normalizeDate(end);
         if (!end) end = start;
         if (!(days > 0)) days = RTW.dateRangeDays(start, end);
         return { start: start, end: end, days: days };

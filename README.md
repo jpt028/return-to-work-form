@@ -96,8 +96,8 @@ Live links after deployment:
 
 - Staff form: `https://jpt028.github.io/return-to-work-form/`
 - Admin page: `https://jpt028.github.io/return-to-work-form/admin.html`
-- Latest staff form: `https://jpt028.github.io/return-to-work-form/?v=20261203b`
-- Latest admin page: `https://jpt028.github.io/return-to-work-form/admin.html?v=20261203b`
+- Latest staff form: `https://jpt028.github.io/return-to-work-form/?v=20261203c`
+- Latest admin page: `https://jpt028.github.io/return-to-work-form/admin.html?v=20261203c`
 
 Use the cache-busted links after an update. The admin page also shows its
 version number near the top.
@@ -137,7 +137,7 @@ version number near the top.
 
 Example personal link:
 
-`https://jpt028.github.io/return-to-work-form/index.html?sid=...&v=20261203b`
+`https://jpt028.github.io/return-to-work-form/index.html?sid=...&v=20261203c`
 
 ### 3. Staff complete the form
 
