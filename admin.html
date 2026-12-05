@@ -14,7 +14,7 @@
 
 <div class="admin-wrap">
     <h1>Return to Work Form - Admin</h1>
-    <div class="version-line">Version 20261203d</div>
+    <div class="version-line">Version 20261205a</div>
     <div class="portal-nav">
         <a href="https://jpt028.github.io/">Staff Forms Portal</a>
         <button type="button" id="btn-logout">Log out</button>
@@ -127,7 +127,7 @@
         <div class="review-label">Comments (supervisor)</div>
         <textarea id="review-comments" placeholder="Type your comments here..."></textarea>
 
-        <div class="review-label">Supervisor signature <span class="required-inline">REQUIRED</span></div>
+        <div class="review-label">Supervisor signature <span class="optional-inline">OPTIONAL</span></div>
         <div id="existing-supervisor-wrap" class="hidden">
             <img id="existing-supervisor-image" class="review-img" alt="Saved supervisor signature">
         </div>
@@ -151,16 +151,16 @@
     <div class="dialog">
         <div class="dialog-banner">SAVED</div>
         <h2>Review saved</h2>
-        <p>The supervisor comments and signature were saved.</p>
+        <p>The supervisor comments and any signature were saved.</p>
         <button type="button" id="btn-review-saved-ok">OK</button>
     </div>
 </div>
 
 <div class="overlay hidden" id="reviewErrorOverlay">
     <div class="dialog">
-        <div class="dialog-banner danger" id="reviewErrorBanner">SIGNATURE REQUIRED</div>
-        <h2 id="reviewErrorTitle">Supervisor signature is required</h2>
-        <p id="reviewErrorMessage">Please sign in the supervisor signature box before saving or printing this form.</p>
+        <div class="dialog-banner danger" id="reviewErrorBanner">ANSWER REQUIRED</div>
+        <h2 id="reviewErrorTitle">Staff notified answer required</h2>
+        <p id="reviewErrorMessage">Please select YES or NO for "Staff notified of absence before the start of shift".</p>
         <button type="button" id="btn-review-error-ok">OK</button>
     </div>
 </div>
@@ -198,8 +198,8 @@
     </div>
 </div>
 
-<script src="config.js?v=20261203d"></script>
-<script src="form-common.js?v=20261203d"></script>
+<script src="config.js?v=20261205a"></script>
+<script src="form-common.js?v=20261205a"></script>
 <script src="xlsx.full.min.js"></script>
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -325,7 +325,7 @@ function setTableStatus(text) {
 
 function personalLink(row) {
     var base = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261203d';
+    return base + '?sid=' + encodeURIComponent(row[3] || '') + '&v=20261205a';
 }
 
 function displayDate(value) {
@@ -454,12 +454,18 @@ function renderRoster() {
         : allRoster.length + ' staff';
 }
 
+function isRtwSubmission(row) {
+    // The RTW and EL apps share one spreadsheet. RTW rows always carry an ID in
+    // column 16; explanation-letter rows leave that column empty.
+    return String(row[15] || '').trim() !== '';
+}
+
 function handleRows(data) {
     if (!data.ok) {
         setStatus(data.error || 'Access denied.');
         return;
     }
-    allRows = sortNewestFirst(data.rows || []);
+    allRows = sortNewestFirst((data.rows || []).filter(isRtwSubmission));
     adminPassword = byId('password').value || adminPassword;
     storeSharedPassword(adminPassword);
     renderRows();
@@ -780,9 +786,8 @@ function hasSignature(value) {
 }
 
 function showReviewError(message, target, title) {
-    var heading = title || (/notified/i.test(message) ? 'Staff notified answer required' : 'Supervisor signature is required');
-    byId('reviewErrorTitle').textContent = heading;
-    byId('reviewErrorBanner').textContent = /notified/i.test(message) ? 'ANSWER REQUIRED' : 'SIGNATURE REQUIRED';
+    byId('reviewErrorTitle').textContent = title || 'Staff notified answer required';
+    byId('reviewErrorBanner').textContent = 'ANSWER REQUIRED';
     byId('reviewErrorMessage').textContent = message;
     byId('reviewErrorOverlay').classList.remove('hidden');
     if (target) {
@@ -808,10 +813,6 @@ function saveReview(afterSaved) {
         return;
     }
     var signature = currentReviewSignature();
-    if (!hasSignature(signature)) {
-        showReviewError('Please sign in the supervisor signature box before saving this review.', 'review-supervisor-signature');
-        return;
-    }
     var notifiedInput = document.querySelector('input[name="review-notified"]:checked');
     var notified = notifiedInput ? notifiedInput.value : '';
     if (notified !== 'Yes' && notified !== 'No') {
@@ -828,7 +829,7 @@ function saveReview(afterSaved) {
         comments: comments,
         notified: notified,
         supervisorSignature: signature,
-        clearSupervisorSignature: false
+        clearSupervisorSignature: !signature && clearedSupervisor
     };
     saveButton.disabled = true;
     pdfButton.disabled = true;
@@ -844,8 +845,13 @@ function saveReview(afterSaved) {
         row[16] = new Date().toISOString();
         if (supervisorPad) supervisorPad.clearPad();
         clearedSupervisor = false;
-        byId('existing-supervisor-image').src = row[14];
-        byId('existing-supervisor-wrap').classList.remove('hidden');
+        if (hasSignature(signature)) {
+            byId('existing-supervisor-image').src = signature;
+            byId('existing-supervisor-wrap').classList.remove('hidden');
+        } else {
+            byId('existing-supervisor-image').removeAttribute('src');
+            byId('existing-supervisor-wrap').classList.add('hidden');
+        }
         renderRows();
         byId('reviewSavedOverlay').classList.remove('hidden');
         if (afterSaved) afterSaved();
@@ -954,11 +960,6 @@ function printReview() {
 function printSubmission(index) {
     var row = allRows[index];
     if (!row) return;
-    if (!hasSignature(row[14])) {
-        openReview(index);
-        showReviewError('Please sign as supervisor before printing this Return to Work form.', 'review-supervisor-signature');
-        return;
-    }
     if (!String(row[6] || '').trim()) {
         openReview(index);
         showReviewError('Please select YES or NO for "Staff notified of absence before the start of shift" before printing this Return to Work form.', 'review-notified-options');

@@ -805,6 +805,18 @@ th {
     vertical-align: middle;
 }
 
+.optional-inline {
+    margin-left: 6px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: #eef2f6;
+    color: #44576b;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: .3px;
+    vertical-align: middle;
+}
+
 .btn-delete {
     min-height: 32px;
     padding: 5px 10px;
