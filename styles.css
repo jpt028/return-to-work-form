@@ -1303,6 +1303,7 @@ body {
     border-radius: 10px;
     box-shadow: none;
 }
+.panel.login { max-width: 520px; }
 .panel h2,
 .review h2 {
     font-size: 19px;
